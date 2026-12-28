@@ -7,6 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    "cipher-v4-archive/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
