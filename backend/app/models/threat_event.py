@@ -4,7 +4,7 @@ from __future__ import annotations
 import enum
 import uuid
 
-from sqlalchemy import Enum, Float, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, Enum, Float, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,7 +39,7 @@ class ThreatEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     source_ip: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
-    raw: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    raw: Mapped[dict] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), default=dict, server_default="{}")
 
     scan: Mapped["Scan"] = relationship("Scan", back_populates="events")  # type: ignore[name-defined]
 

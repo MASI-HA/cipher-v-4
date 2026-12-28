@@ -38,7 +38,7 @@ def _is_private_or_reserved(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -
         or ip.is_multicast
         or ip.is_reserved
         or ip.is_unspecified
-        or ip.is_site_local
+        or any(ip in net for net in (ipaddress.ip_network('10.0.0.0/8'), ipaddress.ip_network('172.16.0.0/12'), ipaddress.ip_network('192.168.0.0/16')))
         or (isinstance(ip, ipaddress.IPv6Address) and ip.is_unique_local)
         or (isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None)
     )

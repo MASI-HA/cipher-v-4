@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import ForeignKey, Index, String, Text
-from sqlalchemy.dialects.postgresql import JSONB, INET().with_variant(String(45), 'sqlite')
+from sqlalchemy import JSON, ForeignKey, Index, String, Text
+from sqlalchemy.dialects.postgresql import INET, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -22,7 +22,7 @@ class AuditLog(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     resource_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     ip_address: Mapped[str | None] = mapped_column(INET().with_variant(String(45), 'sqlite'), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    detail: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    detail: Mapped[dict] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), default=dict, server_default="{}")
     summary: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     __table_args__ = (

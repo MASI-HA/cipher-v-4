@@ -5,7 +5,7 @@ import datetime as dt
 import enum
 import uuid
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,8 +31,8 @@ class Scan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     tool: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     target: Mapped[str] = mapped_column(String(512), nullable=False, index=True)
-    resolved_ips: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
-    argv: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    resolved_ips: Mapped[list[str]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), default=list, server_default="[]")
+    argv: Mapped[list[str]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), default=list, server_default="[]")
     status: Mapped[ScanStatus] = mapped_column(
         Enum(ScanStatus, name="scan_status"),
         nullable=False,

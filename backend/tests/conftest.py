@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 # Force SQLite for tests before importing the app.
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 os.environ.setdefault("JWT_SECRET_KEY", "test-secret-only")
-os.environ.setdefault("LAB_ALLOWLIST_CIDRS", '["10.0.0.0/8","192.168.0.0/16"]')
+os.environ.setdefault("LAB_ALLOWLIST_CIDRS", '[]')
 os.environ.setdefault("SANDBOX_IMAGE", "cipher/kali-sandbox:latest")
 os.environ.setdefault("STRICT_STARTUP", "false")
 
