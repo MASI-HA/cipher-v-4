@@ -63,3 +63,5 @@ __pycache__/
 .venv/
 # Environment
 .env*.local
+
+cipher-v4-archive/

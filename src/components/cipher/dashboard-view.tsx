@@ -45,6 +45,8 @@ import {
   useScrollReveal,
 } from "@/lib/cipher-hooks";
 import { CIPHER_TOOLS } from "@/lib/cipher-data";
+import { TelemetryBadge } from "@/components/cipher/telemetry-badge";
+import { useDashboardTelemetry } from "@/lib/use-dashboard-telemetry";
 import { GlitchText } from "./glitch-text";
 import { useRef } from "react";
 
@@ -100,8 +102,12 @@ export function DashboardView() {
   const rps = useDriftMetric(120, 40, 240, 1200);
   const net = useDriftMetric(14, 4, 32, 1800);
 
-  const scans = useAnimatedCounter(scansCompleted || 247, 1200);
-  const threats = useAnimatedCounter(threatsDetected || 18, 1400);
+  const telemetry = useDashboardTelemetry();
+  const liveScans = telemetry.counts.scans > 0 ? telemetry.counts.scans : scansCompleted || 247;
+  const liveThreats = telemetry.counts.threats > 0 ? telemetry.counts.threats : threatsDetected || 18;
+
+  const scans = useAnimatedCounter(liveScans, 1200);
+  const threats = useAnimatedCounter(liveThreats, 1400);
   const targets = useAnimatedCounter(38, 1000);
   const uptime = useAnimatedCounter(99.97, 1500);
 
@@ -110,6 +116,24 @@ export function DashboardView() {
 
   return (
     <div className="px-4 py-5 md:px-6 lg:px-8 md:py-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 backdrop-blur-md">
+        <div className="flex items-center gap-2.5 text-xs font-mono tracking-wide text-slate-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+          <span className="uppercase text-slate-400">Telemetry</span>
+          <span className="text-white/20">/</span>
+          <span className="tabular-nums text-slate-200">
+            API: {telemetry.counts.backendStatus.toUpperCase()}
+          </span>
+        </div>
+        <TelemetryBadge
+          source={telemetry.source}
+          latencyMs={telemetry.latencyMs}
+          lastSync={telemetry.lastSync}
+          error={telemetry.error}
+          loading={telemetry.loading}
+          onRetry={() => void telemetry.refresh()}
+        />
+      </div>
       {/* â•â•â• Hero header â•â•â• */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
