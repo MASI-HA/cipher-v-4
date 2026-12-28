@@ -12,14 +12,9 @@ import {
   Clock,
   Compass,
   Fingerprint,
-  Activity,
   Battery,
   BatteryCharging,
-  Globe,
-  Hash,
-  Smartphone,
   Server,
-  Zap,
   Copy,
   Check,
 } from "lucide-react";
@@ -31,6 +26,7 @@ import { useDeviceSpecs } from "@/lib/use-device-specs";
  */
 export function DeviceDashboard({ compact = false }: { compact?: boolean }) {
   const { specs, battery, fingerprint, ready } = useDeviceSpecs();
+  const probeLabel = compact ? 'PROBE' : 'CLIENT-ONLY / PROBE';
   const [batteryTick, setBatteryTick] = useState(0);
   const [copied, setCopied] = useState(false);
   const [liveTime, setLiveTime] = useState("");
@@ -158,6 +154,7 @@ export function DeviceDashboard({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="relative w-full">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/20 bg-slate-950/55 px-3.5 py-2 backdrop-blur-md"><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]" /><span className="font-mono text-[10px] uppercase tracking-widest text-cyan-200">{probeLabel}</span></div><span className="font-mono text-[10px] text-slate-400">{ready ? "LOCAL TELEMETRY READY" : "PROBING..."}</span></div>
       {/* Fingerprint banner — clickable to copy */}
       <motion.button
         type="button"
@@ -281,7 +278,7 @@ export function DeviceDashboard({ compact = false }: { compact?: boolean }) {
             Battery
           </span>
           <span className="ml-auto font-mono text-xs font-bold text-white">
-            {battery.level !== null ? `${Math.round(battery.level * 100)}%` : "n/a"}
+            <span className="tabular-nums">{battery.level !== null ? `${Math.round(battery.level * 100)}%` : "n/a"}</span>
           </span>
         </div>
 

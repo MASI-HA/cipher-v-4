@@ -1,4 +1,6 @@
 "use client";
+import { TelemetryBadge } from "@/components/cipher/telemetry-badge";
+import { useDashboardTelemetry } from "@/lib/use-dashboard-telemetry";
 
 import { Suspense, lazy, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -63,7 +65,8 @@ function ViewLoader() {
 }
 
 export function AppShell() {
-  const { view, mode } = useCipherStore();
+  const telemetry = useDashboardTelemetry();
+  const { view, mode, setView } = useCipherStore();
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
   // Memoize the active view so it doesn't re-render on every store change
@@ -111,6 +114,30 @@ export function AppShell() {
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="absolute inset-0 overflow-y-auto scroll-cipher"
             >
+      <div className="cipher-command-bar mx-auto mb-4 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-slate-950/60 px-4 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-mono text-[11px] uppercase tracking-widest text-cyan-300/90">CIPHER // V4</span>
+          
+        <div className="flex flex-wrap items-center gap-1.5">
+            <button key="dashboard" type="button" onClick={() => setView?.("dashboard")} className={view === "dashboard" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Dashboard</button>
+            <button key="arsenal" type="button" onClick={() => setView?.("arsenal")} className={view === "arsenal" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Arsenal</button>
+            <button key="workspace" type="button" onClick={() => setView?.("workspace")} className={view === "workspace" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Workspace</button>
+            <button key="reports" type="button" onClick={() => setView?.("reports")} className={view === "reports" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Reports</button>
+            <button key="history" type="button" onClick={() => setView?.("history")} className={view === "history" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>History</button>
+            <button key="settings" type="button" onClick={() => setView?.("settings")} className={view === "settings" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Settings</button>
+            <button key="threatmap" type="button" onClick={() => setView?.("threatmap")} className={view === "threatmap" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Threatmap</button>
+            <button key="network3d" type="button" onClick={() => setView?.("network3d")} className={view === "network3d" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Network3D</button>
+          </div>
+          </div>
+        <TelemetryBadge
+          source={telemetry.source}
+          latencyMs={telemetry.latencyMs}
+          lastSync={telemetry.lastSync}
+          error={telemetry.error}
+          loading={telemetry.loading}
+          onRetry={() => void telemetry.refresh()}
+        />
+      </div>
               <Suspense fallback={<ViewLoader />}>{ActiveView}</Suspense>
             </motion.div>
           </AnimatePresence>
