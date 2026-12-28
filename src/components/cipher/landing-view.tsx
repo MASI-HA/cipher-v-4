@@ -195,22 +195,38 @@ export function LandingView() {
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#05070d] text-slate-100 selection:bg-cyan-400/30 selection:text-cyan-100">
-      {/* Ambient liquid-glass orbs */}
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-32 top-[-120px] h-[520px] w-[520px] rounded-full bg-cyan-500/15 blur-[140px] animate-pulse" />
-        <div className="absolute right-[-140px] top-[18%] h-[480px] w-[480px] rounded-full bg-violet-600/15 blur-[150px]" />
-        <div className="absolute bottom-[-180px] left-1/3 h-[420px] w-[640px] rounded-full bg-sky-400/10 blur-[160px]" />
+      {/* Ambient liquid-glass theater background */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <div
-          className="absolute inset-0 opacity-[0.14]"
+          className="absolute -top-40 left-1/2 h-[640px] w-[1100px] -translate-x-1/2 rounded-full opacity-45 blur-[130px]"
+          style={{
+            background:
+              "radial-gradient(circle at 30% 35%, rgba(34,211,238,0.34), transparent 55%), radial-gradient(circle at 75% 45%, rgba(139,92,246,0.32), transparent 60%)",
+          }}
+        />
+        <div
+          className="absolute -bottom-48 right-[-10%] h-[520px] w-[520px] rounded-full bg-cyan-400/15 blur-[150px]"
+        />
+        <div
+          className="absolute inset-0 opacity-30"
           style={{
             backgroundImage:
-              "linear-gradient(to right, rgba(148,163,184,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.14) 1px, transparent 1px)",
-            backgroundSize: "56px 56px",
+              "radial-gradient(rgba(148,163,184,0.28) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+            maskImage: "radial-gradient(ellipse 75% 65% at 50% 35%, black 25%, transparent 100%)",
+          }}
+        />
+        <div
+          className="absolute inset-x-0 top-0 h-[420px] opacity-25"
+          style={{
+            background:
+              "conic-gradient(from 180deg at 50% 0%, rgba(34,211,238,0.22), rgba(168,85,247,0.18), rgba(16,185,129,0.14), rgba(34,211,238,0.22))",
+            filter: "blur(90px)",
           }}
         />
       </div>
 
-      <div className="mx-auto max-w-7xl space-y-24 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl space-y-24 px-4 py-10 sm:px-6 lg:px-8">
         {/* 1. HERO + LIVE PROBE */}
         <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-6 lg:pt-6">
