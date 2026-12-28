@@ -1,6 +1,9 @@
 "use client";
+import { useEffect, useState } from "react";
+import { TelemetryBadge } from "@/components/cipher/telemetry-badge";
+import { useDashboardTelemetry } from "@/lib/use-dashboard-telemetry";
+import { fetchAuditLogs, type AuditLogRecord } from "@/lib/api-client";
 
-import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   History,
@@ -25,6 +28,57 @@ const RISK_COLORS: Record<string, string> = {
 };
 
 export function HistoryView() {
+  const telemetry = useDashboardTelemetry();
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [auditSource, setAuditSource] = useState<"live" | "fallback" | "idle">("idle");
+  const [exportState, setExportState] = useState<"idle" | "json" | "csv">("idle");
+
+  useEffect(() => {
+    let active = true;
+    fetchAuditLogs().then((res) => {
+      if (!active) return;
+      setAuditLogs(res.data.items ?? []);
+      setAuditSource(res.source);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const downloadFile = (content: string, filename: string, mime: string, kind: "json" | "csv") => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExportState(kind);
+    window.setTimeout(() => setExportState("idle"), 1400);
+  };
+
+  const handleExportJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      telemetrySource: telemetry.source,
+      auditSource,
+      counts: telemetry.counts,
+      auditLogs,
+    };
+    downloadFile(JSON.stringify(payload, null, 2), "cipher-audit-history.json", "application/json", "json");
+  };
+
+  const handleExportCsv = () => {
+    const rows = auditLogs.length
+      ? auditLogs
+      : [{ id: "none", action: "no_records", actor: "system", target: "-", status: auditSource, created_at: new Date().toISOString() }];
+    const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const header = "id,action,actor,target,status,created_at";
+    const body = rows.map((r) =>
+      [r.id, r.action, r.actor, r.target, r.status, r.created_at].map(escape).join(",")
+    );
+    downloadFile([header, ...body].join("\n"), "cipher-audit-history.csv", "text/csv;charset=utf-8;", "csv");
+  };
   const { setView } = useCipherStore();
   const [filter, setFilter] = useState<"all" | "completed" | "failed" | "running">("all");
   const [search, setSearch] = useState("");
@@ -51,6 +105,48 @@ export function HistoryView() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-300 tabular-nums">
+          <span className="text-slate-400">SCANS: <strong className="text-slate-100">{telemetry.counts.scans}</strong></span>
+          <span className="text-white/20">|</span>
+          <span className="text-slate-400">THREATS: <strong className="text-amber-300">{telemetry.counts.threats}</strong></span>
+          <span className="text-white/20">|</span>
+          <span className="text-slate-400">AUDITS: <strong className="text-cyan-300">{Math.max(telemetry.counts.audits, auditLogs.length)}</strong></span>
+          <span className="hidden rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] uppercase text-slate-400 sm:inline">
+            AUDIT: {auditSource}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-mono text-slate-200 transition-all duration-150 hover:border-cyan-400/40 hover:bg-cyan-400/10 active:scale-95"
+          >
+            {exportState === "json" ? "JSON Exported" : "Export JSON"}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-mono text-slate-200 transition-all duration-150 hover:border-emerald-400/40 hover:bg-emerald-400/10 active:scale-95"
+          >
+            {exportState === "csv" ? "CSV Exported" : "Export CSV"}
+          </button>
+          <TelemetryBadge
+            source={telemetry.source}
+            latencyMs={telemetry.latencyMs}
+            lastSync={telemetry.lastSync}
+            error={telemetry.error}
+            loading={telemetry.loading}
+            onRetry={() => {
+              void telemetry.refresh();
+              void fetchAuditLogs().then((res) => {
+                setAuditLogs(res.data.items ?? []);
+                setAuditSource(res.source);
+              });
+            }}
+          />
+        </div>
+      </div>
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -91,7 +187,7 @@ export function HistoryView() {
             <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--cipher-muted)]">
               {s.label}
             </div>
-            <div className="mt-1 text-2xl font-bold" style={{ color: s.color }}>
+            <div className="mt-1 text-2xl font-bold tabular-nums" style={{ color: s.color }}>
               {s.value}
             </div>
           </motion.div>
