@@ -92,12 +92,15 @@ export function BootSequence() {
   const [visibleCount, setVisibleCount] = useState(0);
   const [phase, setPhase] = useState<"probe" | "ready" | "fade">("probe");
   const [bootClock, setBootClock] = useState("00:00:00");
-  const startTimeRef = useRef(Date.now());
+  const startTimeRef = useRef<number | null>(null);
 
   // boot elapsed clock
   useEffect(() => {
+    if (startTimeRef.current === null) startTimeRef.current = Date.now();
     const i = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      const base = startTimeRef.current ?? Date.now();
+      startTimeRef.current = base;
+      const elapsed = Math.floor((Date.now() - base) / 1000);
       const h = String(Math.floor(elapsed / 3600)).padStart(2, "0");
       const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0");
       const s = String(elapsed % 60).padStart(2, "0");

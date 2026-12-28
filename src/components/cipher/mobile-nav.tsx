@@ -47,13 +47,7 @@ export function MobileNav() {
     useCipherStore();
   const [moreOpen, setMoreOpen] = useState(false);
   const accent = mode === "osint" ? "#22D3EE" : "#34D399";
-
-  // Close "More" sheet when view changes
-  useEffect(() => {
-    setMoreOpen(false);
-  }, [view]);
-
-  // Lock body scroll when sheet is open
+// Lock body scroll when sheet is open
   useEffect(() => {
     if (moreOpen) {
       document.body.style.overflow = "hidden";

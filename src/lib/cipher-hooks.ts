@@ -253,8 +253,7 @@ export function useTypewriter(text: string, cps = 40, startDelay = 0) {
   const [displayed, setDisplayed] = useState("");
   const [done, setDone] = useState(false);
   useEffect(() => {
-    setDisplayed("");
-    setDone(false);
+    queueMicrotask(() => { if (!cancelled) { setDisplayed(""); setDone(false); } });
     let i = 0;
     let cancelled = false;
     const startTimer = setTimeout(function start() {

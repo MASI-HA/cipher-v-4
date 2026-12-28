@@ -368,6 +368,7 @@ function EntityGraph({ data }: { data: typeof ENTITY_GRAPH }) {
   const positionsRef = useRef<Record<string, { x: number; y: number; vx: number; vy: number; fixed: boolean }>>({});
   const rafRef = useRef<number>(0);
   const dragRef = useRef<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const dimRef = useRef({ w: 0, h: 0 });
   const [positions, setPositions] = useState<Record<string, { x: number; y: number; vx: number; vy: number; fixed: boolean }>>({});
 
@@ -510,6 +511,7 @@ function EntityGraph({ data }: { data: typeof ENTITY_GRAPH }) {
         }
       }
       dragRef.current = null;
+                  setDraggingId(null);
     };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
@@ -611,7 +613,7 @@ function EntityGraph({ data }: { data: typeof ENTITY_GRAPH }) {
         const isRoot = node.id === "root";
         const Icon = ICONS[node.type] ?? Cpu;
         const isSelected = selected?.id === node.id;
-        const isDragging = dragRef.current === node.id;
+        const isDragging = draggingId === node.id;
         return (
           <motion.div
             key={node.id}

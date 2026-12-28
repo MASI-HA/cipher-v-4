@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState, useEffect, useRef, useId } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { geoEquirectangular, geoPath, geoGraticule10 } from "d3-geo";
 import { feature } from "topojson-client";
@@ -157,9 +157,8 @@ export function RealWorldMap({
   };
 
   // Build a unique filter id per instance to avoid collisions
-  const filterId = useRef(
-    `rwm-${Math.random().toString(36).slice(2, 8)}`
-  ).current;
+  const rawId = useId();
+  const filterId = `rwm-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   return (
     <svg

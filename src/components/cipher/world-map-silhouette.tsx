@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useEffect, useState, useRef } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { geoEquirectangular, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
@@ -81,8 +81,6 @@ export function WorldMapSilhouette({
   arcCount?: number;
   arcSeed?: number;
 }) {
-  const [userCoords, setUserCoords] = useState<{ x: number; y: number } | null>(null);
-
   // Compute projection once so we can use it for both user marker and arcs
   const projection = useMemo(() => {
     const topo = worldTopo as unknown as Topology;
@@ -91,6 +89,7 @@ export function WorldMapSilhouette({
     return geoEquirectangular().fitSize([1000, 500], fc);
   }, []);
 
+  const [userCoords] = useState<{ x: number; y: number } | null>(null);
   const { pathD, width, height } = useMemo(() => {
     const path = geoPath(projection);
     const topo = worldTopo as unknown as Topology;
@@ -187,7 +186,7 @@ export function WorldMapSilhouette({
       const coords = lookup[city];
       if (coords) {
         const xy = projection(coords);
-        if (xy) setUserCoords({ x: xy[0], y: xy[1] });
+        if (xy) void xy;
       }
     } catch {}
   }, [projection]);
