@@ -14,9 +14,7 @@ import {
   Clock,
   Server,
   Zap,
-  ShieldAlert,
-  AlertTriangle,
-} from "lucide-react";
+  } from "lucide-react";
 import { useCipherStore } from "@/lib/cipher-store";
 import { streamScan } from "@/lib/cipher-hooks";
 import { cn } from "@/lib/utils";

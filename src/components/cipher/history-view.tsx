@@ -6,14 +6,11 @@ import { fetchAuditLogs, type AuditLogRecord } from "@/lib/api-client";
 
 import { motion } from "framer-motion";
 import {
-  History,
-  Trash2,
   Filter,
   Search,
   CheckCircle2,
   XCircle,
   Loader2,
-  Download,
   ArrowRight,
 } from "lucide-react";
 import { SCAN_HISTORY, type ScanHistoryEntry } from "@/lib/cipher-data";
@@ -71,13 +68,14 @@ export function HistoryView() {
   const handleExportCsv = () => {
     const rows = auditLogs.length
       ? auditLogs
-      : [{ id: "none", action: "no_records", actor: "system", target: "-", status: auditSource, created_at: new Date().toISOString() }];
+      : [{ id: "empty", action: "no_audit_records", actor: "system", target: "-", status: auditSource, created_at: new Date().toISOString() }];
     const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const header = "id,action,actor,target,status,created_at";
     const body = rows.map((r) =>
       [r.id, r.action, r.actor, r.target, r.status, r.created_at].map(escape).join(",")
     );
-    downloadFile([header, ...body].join("\n"), "cipher-audit-history.csv", "text/csv;charset=utf-8;", "csv");
+    const bom = "\uFEFF";
+    downloadFile(bom + [header, ...body].join("\n"), "cipher-audit-history.csv", "text/csv;charset=utf-8;", "csv");
   };
   const { setView } = useCipherStore();
   const [filter, setFilter] = useState<"all" | "completed" | "failed" | "running">("all");

@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import { CIPHER_TOOLS, TERMINAL_SCRIPTS, type CipherTool } from "@/lib/cipher-data";
 import { useCipherStore } from "@/lib/cipher-store";
-import { streamScan, useMagnetic, useTiltSpotlight } from "@/lib/cipher-hooks";
+import { streamScan, useTiltSpotlight } from "@/lib/cipher-hooks";
 import { RealTerminal } from "./real-terminal";
 import { GlitchText } from "./glitch-text";
 import { cn } from "@/lib/utils";

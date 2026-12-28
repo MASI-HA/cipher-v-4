@@ -13,12 +13,6 @@ import {
   Network,
   ArrowUpRight,
   Play,
-  Radar,
-  Database,
-  Bug,
-  Lock,
-  Eye,
-  Server,
   type LucideIcon,
 } from "lucide-react";
 import {

@@ -37,17 +37,6 @@ const NetworkGraph3DView = lazy(() =>
   import("./network-graph-3d-view").then((m) => ({ default: m.NetworkGraph3DView }))
 );
 
-const VIEW_TITLES: Record<string, string> = {
-  dashboard: "Command Center",
-  arsenal: "Tool Arsenal",
-  workspace: "Investigation Workspace",
-  reports: "Intel Reports",
-  history: "Scan History",
-  settings: "Platform Settings",
-  threatmap: "Live Threat Map",
-  network3d: "3D Network Graph",
-};
-
 const VIEW_CLIPS: Record<string, string> = {
   dashboard: "inset(0 100% 0 0)",
   arsenal: "inset(0 0 100% 0)",
