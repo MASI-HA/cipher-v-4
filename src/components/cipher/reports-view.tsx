@@ -1,4 +1,6 @@
 "use client";
+import { TelemetryBadge } from "@/components/cipher/telemetry-badge";
+import { useDashboardTelemetry } from "@/lib/use-dashboard-telemetry";
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -102,6 +104,7 @@ const MODULES: Array<{ id: string; name: string; est: number; baseOutput: (t: st
 ];
 
 export function ReportsView() {
+  const telemetry = useDashboardTelemetry();
   const { pushLog, incrementScans, addThreats } = useCipherStore();
   const [target, setTarget] = useState("target-corp.com");
   const [running, setRunning] = useState(false);
@@ -171,6 +174,24 @@ export function ReportsView() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-300 tabular-nums">
+          <span className="text-slate-400">SCANS: <strong className="text-slate-100">{telemetry.counts.scans}</strong></span>
+          <span className="text-white/20">|</span>
+          <span className="text-slate-400">THREATS: <strong className="text-amber-300">{telemetry.counts.threats}</strong></span>
+          <span className="text-white/20">|</span>
+          <span className="text-slate-400">AUDITS: <strong className="text-cyan-300">{telemetry.counts.audits}</strong></span>
+        </div>
+        <TelemetryBadge
+          source={telemetry.source}
+          latencyMs={telemetry.latencyMs}
+          lastSync={telemetry.lastSync}
+          error={telemetry.error}
+          loading={telemetry.loading}
+          onRetry={() => void telemetry.refresh()}
+        />
+      </div>
+      
       {/* Hero */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
