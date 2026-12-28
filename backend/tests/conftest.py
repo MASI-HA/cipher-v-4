@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 # Force SQLite for tests before importing the app.
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret-only")
+os.environ.setdefault("JWT_SECRET_KEY", "test-cipher-v4-secret-key-must-be-at-least-32-bytes-long!")
 os.environ.setdefault("LAB_ALLOWLIST_CIDRS", '[]')
 os.environ.setdefault("SANDBOX_IMAGE", "cipher/kali-sandbox:latest")
 os.environ.setdefault("STRICT_STARTUP", "false")
@@ -31,11 +31,6 @@ from app.models import AuditLog, Scan, ThreatEvent, User  # noqa: F401,E402
 
 
 @pytest.fixture(scope="session")
-def event_loop():
-    loop = asyncio.new_event_loop()
-    yield loop
-    loop.close()
-
 
 @pytest_asyncio.fixture
 async def db_session():
