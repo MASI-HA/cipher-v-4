@@ -102,7 +102,7 @@ const MISSIONS: Mission[] = [
     date: "2026-11-10",
     target: "startup-tech.io",
     summary:
-      "Scheduled OSINT sweep of emerging tech startup. Routine due-diligence investigation requested by partner firm. No active threats identified during preliminary scan.",
+      "Scheduled intel sweep of emerging tech startup. Routine due-diligence investigation requested by partner firm. No active threats identified during preliminary scan.",
     findings: 0,
     duration: "—",
     operator: "operator@cipher",

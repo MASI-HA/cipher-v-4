@@ -121,7 +121,7 @@ export function ReportsView() {
           Deep Target Analysis
         </h1>
         <p className="mx-auto mt-1.5 max-w-xl text-sm text-slate-400">
-          Run 10 OSINT modules in parallel and assemble a unified intelligence
+          Run 10 intel modules in parallel and assemble a unified intelligence
           report.
         </p>
 

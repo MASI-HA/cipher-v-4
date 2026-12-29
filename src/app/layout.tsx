@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     "CIPHER is a unified cyber-command platform for OSINT reconnaissance and active security operations. Real-time threat intelligence, entity mapping, and parallel scan execution.",
   keywords: [
     "CIPHER",
-    "OSINT",
+    "Cyber Command",
     "Cybersecurity",
     "Penetration Testing",
     "Threat Intelligence",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "CIPHER — Cyber Intelligence Platform",
     description:
-      "Unified OSINT & active security operations platform with real-time streaming intelligence.",
+      "Unified cyber defense & active security operations platform with real-time streaming intelligence.",
     siteName: "CIPHER",
     type: "website",
   },

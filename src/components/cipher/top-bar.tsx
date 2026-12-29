@@ -55,10 +55,7 @@ export function CipherTopBar() {
     <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080d14]/85 px-3.5 py-2 backdrop-blur-xl">
       {/* Left: Active Context */}
       <div className="flex items-center gap-2.5 font-sans">
-        <span className="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-[0.18em] text-cyan-300">
-          {domainTag}
-        </span>
-        <span className="text-slate-600">/</span>
+
         <span className="text-sm font-semibold tracking-tight text-white">
           {title}
         </span>

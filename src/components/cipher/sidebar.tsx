@@ -18,7 +18,6 @@ interface SidebarStoreSlice {
   view: CipherView;
   setView: (v: CipherView) => void;
   mode?: string;
-  toggleMode?: () => void;
   scansCount?: number;
   threatsCount?: number;
   liveAlert?: boolean;
@@ -44,7 +43,6 @@ export function CipherSidebar() {
   const store = useCipherStore() as unknown as SidebarStoreSlice;
   const { view, setView } = store;
 
-  const domainCode = (store.mode || "OS").slice(0, 2).toUpperCase();
   const scansCount = store.scansCount ?? 0;
   const threatsCount = store.threatsCount ?? 0;
   const showAlertDot = store.liveAlert ?? true;
@@ -61,14 +59,6 @@ export function CipherSidebar() {
           />
         </div>
 
-        <button
-          type="button"
-          onClick={() => store.toggleMode?.()}
-          title="Switch domain mode"
-          className="flex h-8 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] font-mono text-[11px] font-semibold tracking-wider text-cyan-200 transition hover:border-cyan-400/40 hover:bg-cyan-400/10"
-        >
-          {domainCode}
-        </button>
 
         <div className="h-px w-9 bg-white/[0.08]" />
 
