@@ -7,6 +7,7 @@ import {
   fetchScans,
   fetchThreatEvents,
   fetchTools,
+  readStoredAuthToken,
   type TelemetrySource,
 } from "@/lib/api-client";
 
@@ -16,6 +17,7 @@ export interface DashboardTelemetryState {
   latencyMs: number | null;
   lastSync: string | null;
   error: string | null;
+  degraded: boolean;
   counts: {
     scans: number;
     threats: number;
@@ -28,30 +30,35 @@ export interface DashboardTelemetryState {
 
 async function loadTelemetrySnapshot(token?: string | null) {
   const started = performance.now();
+  const effectiveToken = token ?? readStoredAuthToken();
 
   const [health, scans, threats, audits, tools] = await Promise.all([
     fetchHealthReady(),
-    fetchScans(token),
-    fetchThreatEvents(token),
-    fetchAuditLogs(token),
-    fetchTools(token),
+    fetchScans(effectiveToken),
+    fetchThreatEvents(effectiveToken),
+    fetchAuditLogs(effectiveToken),
+    fetchTools(effectiveToken),
   ]);
 
   const elapsed = Math.round(performance.now() - started);
-  const anyLive =
-    health.source === "live" ||
-    scans.source === "live" ||
-    threats.source === "live" ||
-    audits.source === "live" ||
-    tools.source === "live";
+  const results = [health, scans, threats, audits, tools];
+  const liveCount = results.filter((r) => r.source === "live").length;
+  const source: TelemetrySource =
+    liveCount === results.length
+      ? "live"
+      : liveCount > 0
+        ? "fallback"
+        : "fallback";
 
-  const firstError =
-    health.error || scans.error || threats.error || audits.error || tools.error || null;
+  const errors = results
+    .map((r) => r.error)
+    .filter((e): e is string => Boolean(e));
 
   return {
     latencyMs: elapsed,
-    source: (anyLive ? "live" : "fallback") as TelemetrySource,
-    error: anyLive ? null : firstError,
+    source,
+    degraded: liveCount < results.length,
+    error: errors.length ? errors.join(" | ") : null,
     lastSync: new Date().toLocaleTimeString("en-GB", { hour12: false }),
     counts: {
       scans: scans.data.total ?? scans.data.items.length,
@@ -63,12 +70,15 @@ async function loadTelemetrySnapshot(token?: string | null) {
   };
 }
 
-export function useDashboardTelemetry(token?: string | null): DashboardTelemetryState {
+export function useDashboardTelemetry(
+  token?: string | null,
+): DashboardTelemetryState {
   const [source, setSource] = useState<TelemetrySource>("idle");
   const [loading, setLoading] = useState<boolean>(true);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [degraded, setDegraded] = useState<boolean>(false);
   const [counts, setCounts] = useState({
     scans: 0,
     threats: 0,
@@ -82,6 +92,7 @@ export function useDashboardTelemetry(token?: string | null): DashboardTelemetry
     const snap = await loadTelemetrySnapshot(token);
     setLatencyMs(snap.latencyMs);
     setSource(snap.source);
+    setDegraded(snap.degraded);
     setError(snap.error);
     setLastSync(snap.lastSync);
     setCounts(snap.counts);
@@ -95,6 +106,7 @@ export function useDashboardTelemetry(token?: string | null): DashboardTelemetry
       if (cancelled) return;
       setLatencyMs(snap.latencyMs);
       setSource(snap.source);
+      setDegraded(snap.degraded);
       setError(snap.error);
       setLastSync(snap.lastSync);
       setCounts(snap.counts);
@@ -106,5 +118,14 @@ export function useDashboardTelemetry(token?: string | null): DashboardTelemetry
     };
   }, [token]);
 
-  return { source, loading, latencyMs, lastSync, error, counts, refresh };
+  return {
+    source,
+    loading,
+    latencyMs,
+    lastSync,
+    error,
+    degraded,
+    counts,
+    refresh,
+  };
 }

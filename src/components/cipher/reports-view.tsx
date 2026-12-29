@@ -1,14 +1,18 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clock,
   Download,
+  FileCode2,
   FileText,
+  RefreshCw,
   Search,
   ShieldCheck,
 } from "lucide-react";
+import { fetchReports, fetchScans } from "@/lib/api-client";
+import type { ReportSnapshot, RunContract } from "@/types/contracts";
 
 interface ReportItem {
   id: string;
@@ -18,9 +22,11 @@ interface ReportItem {
   findings: number;
   updatedAt: string;
   summary: string;
+  scanIds: string[];
+  source: "live" | "fallback";
 }
 
-const REPORTS: ReportItem[] = [
+const FALLBACK_REPORTS: ReportItem[] = [
   {
     id: "RPT-401",
     title: "Perimeter Exposure & TLS Posture",
@@ -30,6 +36,8 @@ const REPORTS: ReportItem[] = [
     updatedAt: "12m ago",
     summary:
       "Baseline certificate rotation verified; 2 legacy cipher suites flagged for remediation.",
+    scanIds: [],
+    source: "fallback",
   },
   {
     id: "RPT-402",
@@ -40,6 +48,8 @@ const REPORTS: ReportItem[] = [
     updatedAt: "Live",
     summary:
       "Run 10 intel modules in parallel and correlate ASN drift, DNS anomalies, and exposed headers.",
+    scanIds: [],
+    source: "fallback",
   },
   {
     id: "RPT-403",
@@ -50,37 +60,163 @@ const REPORTS: ReportItem[] = [
     updatedAt: "2d ago",
     summary:
       "Incident containment confirmed with zero unresolved high-severity indicators.",
+    scanIds: [],
+    source: "fallback",
   },
 ];
 
+function mapSnapshotToItem(snap: ReportSnapshot): ReportItem {
+  return {
+    id: snap.id,
+    title: snap.title,
+    scope: snap.scanIds.length
+      ? `${snap.scanIds.length} linked runs`
+      : "Mission Snapshot",
+    status: "ready",
+    findings: snap.scanIds.length,
+    updatedAt: new Date(snap.generatedAt).toLocaleTimeString("en-GB", {
+      hour12: false,
+    }),
+    summary: snap.summary,
+    scanIds: snap.scanIds,
+    source: "live",
+  };
+}
+
+function mapRunToItem(run: RunContract): ReportItem {
+  const status: ReportItem["status"] =
+    run.status === "running" ||
+    run.status === "queued" ||
+    run.status === "validating"
+      ? "running"
+      : run.status === "completed"
+        ? "ready"
+        : "archived";
+  return {
+    id: run.id,
+    title: `${run.tool.toUpperCase()} Snapshot — ${run.target}`,
+    scope: run.resolvedIps.length ? run.resolvedIps.join(", ") : run.target,
+    status,
+    findings: run.exitCode === 0 ? 1 : 0,
+    updatedAt: new Date(run.updatedAt || run.createdAt).toLocaleTimeString(
+      "en-GB",
+      {
+        hour12: false,
+      },
+    ),
+    summary:
+      run.error ||
+      `Execution status: ${run.status} (exit=${run.exitCode ?? "n/a"}).`,
+    scanIds: [run.id],
+    source: "live",
+  };
+}
+
+function downloadFile(filename: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function ReportsView() {
+  const [reports, setReports] = useState<ReportItem[]>(FALLBACK_REPORTS);
   const [filter, setFilter] = useState<"all" | ReportItem["status"]>("all");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(REPORTS[0].id);
+  const [selectedId, setSelectedId] = useState(FALLBACK_REPORTS[0].id);
+  const [loading, setLoading] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [repRes, scanRes] = await Promise.all([
+        fetchReports(),
+        fetchScans(),
+      ]);
+
+      if (repRes.source === "live" && repRes.data.items.length > 0) {
+        const mapped = repRes.data.items.map(mapSnapshotToItem);
+        setReports(mapped);
+        setSelectedId((prev) => prev || mapped[0].id);
+      } else if (scanRes.source === "live" && scanRes.data.items.length > 0) {
+        const mapped = scanRes.data.items.map(mapRunToItem);
+        setReports(mapped);
+        setSelectedId((prev) => prev || mapped[0].id);
+      } else {
+        setReports(FALLBACK_REPORTS);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    Promise.all([fetchReports(), fetchScans()]).then(([repRes, scanRes]) => {
+      if (!active) return;
+      if (repRes.source === "live" && repRes.data.items.length > 0) {
+        const mapped = repRes.data.items.map(mapSnapshotToItem);
+        setReports(mapped);
+        setSelectedId((prev) => prev || mapped[0].id);
+      } else if (scanRes.source === "live" && scanRes.data.items.length > 0) {
+        const mapped = scanRes.data.items.map(mapRunToItem);
+        setReports(mapped);
+        setSelectedId((prev) => prev || mapped[0].id);
+      } else {
+        setReports(FALLBACK_REPORTS);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return REPORTS.filter((r) => {
+    return reports.filter((r) => {
       if (filter !== "all" && r.status !== filter) return false;
       if (!q) return true;
       return `${r.id} ${r.title} ${r.scope}`.toLowerCase().includes(q);
     });
-  }, [filter, query]);
+  }, [reports, filter, query]);
 
   const active =
-    items.find((r) => r.id === selectedId) ?? items[0] ?? REPORTS[0];
+    items.find((r) => r.id === selectedId) ?? items[0] ?? reports[0];
 
   const exportJson = () => {
     if (!active) return;
-    const blob = new Blob([JSON.stringify(active, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${active.id.toLowerCase()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadFile(
+      `${active.id.toLowerCase()}.json`,
+      JSON.stringify(active, null, 2),
+      "application/json",
+    );
+  };
+
+  const exportMarkdown = () => {
+    if (!active) return;
+    const md = [
+      `# ${active.title}`,
+      "",
+      `- **Report ID:** ${active.id}`,
+      `- **Source:** ${active.source}`,
+      `- **Status:** ${active.status}`,
+      `- **Scope:** ${active.scope}`,
+      `- **Findings:** ${active.findings}`,
+      `- **Updated:** ${active.updatedAt}`,
+      "",
+      "## Executive Summary",
+      active.summary,
+    ].join("\n");
+    downloadFile(
+      `${active.id.toLowerCase()}.md`,
+      md,
+      "text/markdown;charset=utf-8",
+    );
   };
 
   return (
@@ -101,6 +237,18 @@ export function ReportsView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            disabled={loading}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#050911] px-2.5 text-xs text-slate-200 transition hover:border-cyan-400/40 disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+            />
+            Sync
+          </button>
+
           <div className="relative w-52">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
@@ -145,7 +293,9 @@ export function ReportsView() {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
-                  <span className="text-cyan-300">{item.id}</span>
+                  <span className="text-cyan-300">
+                    {item.id} · {item.source.toUpperCase()}
+                  </span>
                   <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-2 py-0.5 uppercase text-slate-200">
                     {item.status === "ready" ? (
                       <CheckCircle2 className="h-3 w-3 text-emerald-300" />
@@ -176,7 +326,9 @@ export function ReportsView() {
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
                     <ShieldCheck className="h-3 w-3" />
-                    VERIFIED SNAPSHOT
+                    {active.source === "live"
+                      ? "LIVE SNAPSHOT"
+                      : "FALLBACK SNAPSHOT"}
                   </span>
                   <span className="font-mono text-xs text-slate-400">
                     {active.id}
@@ -206,14 +358,24 @@ export function ReportsView() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={exportJson}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/40 bg-cyan-400/15 px-4 py-2.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
-              >
-                <Download className="h-4 w-4" />
-                Export JSON Report
-              </button>
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={exportJson}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/15 px-3 py-2.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
+                >
+                  <Download className="h-4 w-4" />
+                  Export JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={exportMarkdown}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-xs font-semibold text-slate-100 transition hover:border-cyan-300/40"
+                >
+                  <FileCode2 className="h-4 w-4" />
+                  Export MD
+                </button>
+              </div>
             </>
           ) : (
             <div className="py-12 text-center text-xs text-slate-400">

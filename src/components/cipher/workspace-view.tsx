@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -16,13 +16,28 @@ import { useCipherStore, type CipherView } from "@/lib/cipher-store";
 interface WorkspaceStoreSlice {
   selectedTool?: CipherTool | null;
   setView?: (v: CipherView) => void;
+  pushLog?: (entry: {
+    type: "info" | "success" | "warning" | "error" | "exec";
+    msg: string;
+  }) => void;
 }
 
 interface LogLine {
   id: string;
   ts: string;
-  level: "INFO" | "OK" | "WARN";
+  level: "INFO" | "OK" | "WARN" | "ERR";
   text: string;
+}
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || "";
+
+function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return (
+    window.localStorage.getItem("cipher_access_token") ||
+    window.sessionStorage.getItem("cipher_access_token")
+  );
 }
 
 export function WorkspaceView() {
@@ -36,6 +51,7 @@ export function WorkspaceView() {
   );
   const [running, setRunning] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [activeScanId, setActiveScanId] = useState<string | null>(null);
   const [logs, setLogs] = useState<LogLine[]>([
     {
       id: "init-1",
@@ -45,33 +61,174 @@ export function WorkspaceView() {
     },
   ]);
 
+  const sourceRef = useRef<EventSource | null>(null);
+  const pollRef = useRef<number | null>(null);
+
   const activeTool = useMemo(
     () => CIPHER_TOOLS.find((t) => t.id === toolId) ?? initialTool,
     [toolId, initialTool],
   );
 
-  const runModule = () => {
-    if (!target.trim() || running) return;
-    setRunning(true);
-    const now = new Date().toTimeString().slice(0, 8);
-    const moduleName = activeTool?.name ?? "Recon Module";
-
+  const appendLog = (level: LogLine["level"], text: string) => {
+    const ts = new Date().toTimeString().slice(0, 8);
     setLogs((prev) => [
       ...prev,
       {
-        id: `${Date.now()}-1`,
-        ts: now,
-        level: "INFO",
-        text: `[${moduleName}] profile=${profile} target=${target.trim()}`,
-      },
-      {
-        id: `${Date.now()}-2`,
-        ts: now,
-        level: "OK",
-        text: "Handshake verified · baseline telemetry collected (0 critical anomalies).",
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ts,
+        level,
+        text,
       },
     ]);
-    setRunning(false);
+    store.pushLog?.({
+      type:
+        level === "OK"
+          ? "success"
+          : level === "WARN"
+            ? "warning"
+            : level === "ERR"
+              ? "error"
+              : "info",
+      msg: text,
+    });
+  };
+
+  const cleanupStream = () => {
+    sourceRef.current?.close();
+    sourceRef.current = null;
+    if (pollRef.current !== null) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  useEffect(() => () => cleanupStream(), []);
+
+  const attachTelemetry = (scanId: string) => {
+    cleanupStream();
+    setActiveScanId(scanId);
+
+    const token = getAuthToken();
+    const streamUrl = `${API_BASE}/api/v1/scans/${encodeURIComponent(scanId)}/stream${
+      token ? `?token=${encodeURIComponent(token)}` : ""
+    }`;
+
+    const es = new EventSource(streamUrl);
+    sourceRef.current = es;
+
+    es.onmessage = (event) => {
+      try {
+        const parsed = JSON.parse(event.data) as {
+          event?: string;
+          data?: { chunk?: string; error?: string; status?: string };
+        };
+        if (parsed.data?.chunk) {
+          appendLog("INFO", parsed.data.chunk.trimEnd());
+        }
+        if (
+          parsed.event === "scan.completed" ||
+          parsed.event === "scan.failed" ||
+          parsed.event === "scan.blocked"
+        ) {
+          const isOk = parsed.event === "scan.completed";
+          appendLog(
+            isOk ? "OK" : "ERR",
+            parsed.data?.error
+              ? `Scan finished with error: ${parsed.data.error}`
+              : `Scan event: ${parsed.event}`,
+          );
+          setRunning(false);
+          cleanupStream();
+        }
+      } catch {
+        if (event.data) appendLog("INFO", event.data);
+      }
+    };
+
+    es.onerror = () => {
+      es.close();
+      sourceRef.current = null;
+      if (pollRef.current !== null) return;
+      pollRef.current = window.setInterval(async () => {
+        try {
+          const headers: HeadersInit = {};
+          if (token) headers.Authorization = `Bearer ${token}`;
+          const res = await fetch(
+            `${API_BASE}/api/v1/scans/${encodeURIComponent(scanId)}`,
+            { headers },
+          );
+          if (!res.ok) return;
+          const scan = (await res.json()) as {
+            status?: string;
+            error?: string | null;
+          };
+          if (
+            scan.status === "completed" ||
+            scan.status === "failed" ||
+            scan.status === "timeout"
+          ) {
+            appendLog(
+              scan.status === "completed" ? "OK" : "ERR",
+              scan.error
+                ? `Scan ${scan.status}: ${scan.error}`
+                : `Scan ${scan.status}.`,
+            );
+            setRunning(false);
+            cleanupStream();
+          }
+        } catch {
+          // keep polling until unmount or completion
+        }
+      }, 2500);
+    };
+  };
+
+  const runModule = async () => {
+    const cleanTarget = target.trim();
+    if (!cleanTarget || running) return;
+
+    setRunning(true);
+    const moduleName = activeTool?.id || activeTool?.name || "nmap";
+    appendLog(
+      "INFO",
+      `[${moduleName}] profile=${profile} target=${cleanTarget}`,
+    );
+
+    try {
+      const token = getAuthToken();
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE}/api/v1/scans`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          tool: moduleName,
+          target: cleanTarget,
+          profile,
+        }),
+      });
+
+      if (!res.ok) {
+        const bodyText = await res.text();
+        throw new Error(bodyText || `HTTP ${res.status}`);
+      }
+
+      const data = (await res.json()) as { id?: string; scan_id?: string };
+      const scanId = data.id ?? data.scan_id;
+      if (!scanId) {
+        throw new Error("Backend did not return a scan id.");
+      }
+
+      appendLog("OK", `Queued scan ${scanId}; attaching live telemetry...`);
+      attachTelemetry(scanId);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to start scan.";
+      appendLog("ERR", message);
+      setRunning(false);
+      cleanupStream();
+    }
   };
 
   const copyLogs = async () => {
@@ -89,7 +246,6 @@ export function WorkspaceView() {
 
   return (
     <div className="flex flex-col gap-3 text-slate-100">
-      {/* Header Bar */}
       <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
@@ -101,6 +257,7 @@ export function WorkspaceView() {
             </h1>
             <p className="text-xs text-slate-400">
               Interactive target execution, parameter tuning & live console
+              {activeScanId ? ` · scan ${activeScanId.slice(0, 8)}` : ""}
             </p>
           </div>
         </div>
@@ -116,9 +273,7 @@ export function WorkspaceView() {
         )}
       </div>
 
-      {/* Main Split */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        {/* Controls */}
         <section className="soc-panel flex flex-col gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl lg:col-span-4">
           <div>
             <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-slate-400">
@@ -196,7 +351,11 @@ export function WorkspaceView() {
 
             <button
               type="button"
-              onClick={() => setLogs([])}
+              onClick={() => {
+                cleanupStream();
+                setRunning(false);
+                setLogs([]);
+              }}
               title="Clear console"
               className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-rose-400/40 hover:text-rose-200"
             >
@@ -205,7 +364,6 @@ export function WorkspaceView() {
           </div>
         </section>
 
-        {/* Console Output */}
         <section className="soc-panel flex min-h-[380px] flex-col rounded-xl border border-white/10 bg-[#050911]/95 backdrop-blur-xl lg:col-span-8">
           <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-2.5">
             <div className="flex items-center gap-2 font-mono text-xs text-slate-300">
@@ -250,11 +408,11 @@ export function WorkspaceView() {
                     {line.ts}
                   </span>
                   <span
-                    className={`shrink-0 rounded px-1.5 py-0.2 text-[10px] font-semibold ${
+                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                       line.level === "OK"
                         ? "bg-emerald-500/15 text-emerald-300"
-                        : line.level === "WARN"
-                          ? "bg-amber-500/15 text-amber-300"
+                        : line.level === "WARN" || line.level === "ERR"
+                          ? "bg-rose-500/15 text-rose-300"
                           : "bg-cyan-500/15 text-cyan-300"
                     }`}
                   >

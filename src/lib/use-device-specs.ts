@@ -12,25 +12,30 @@ export interface DeviceSpec {
   key: string;
   label: string;
   value: string;
-  icon: string; // lucide icon name
-  category: "SYSTEM" | "HARDWARE" | "DISPLAY" | "GRAPHICS" | "NETWORK" | "BROWSER" | "SESSION";
+  icon: string;
+  category:
+    | "SYSTEM"
+    | "HARDWARE"
+    | "DISPLAY"
+    | "GRAPHICS"
+    | "NETWORK"
+    | "BROWSER"
+    | "SESSION";
   status: "ok" | "info" | "warn";
   detail?: string;
 }
 
 export interface BatteryInfo {
-  level: number | null; // 0..1
+  level: number | null;
   charging: boolean | null;
 }
 
 export interface DeviceSpecsResult {
   specs: DeviceSpec[];
   battery: BatteryInfo;
-  fingerprint: string; // short hash id
+  fingerprint: string;
   ready: boolean;
 }
-
-/* ─── helpers ─── */
 
 function detectOS(ua: string, platform: string): string {
   const p = (platform || "").toLowerCase();
@@ -58,15 +63,20 @@ function detectOS(ua: string, platform: string): string {
 
 function detectBrowser(ua: string): { name: string; version: string } {
   if (/edg\/([\d.]+)/i.test(ua)) return { name: "Edge", version: RegExp.$1 };
-  if (/opr\/([\d.]+)/i.test(ua) || /opera/.test(ua)) return { name: "Opera", version: RegExp.$1 || "" };
-  if (/firefox\/([\d.]+)/i.test(ua)) return { name: "Firefox", version: RegExp.$1 };
-  if (/chrome\/([\d.]+)/i.test(ua)) return { name: "Chrome", version: RegExp.$1 };
-  if (/safari\/([\d.]+)/i.test(ua) && /version\/([\d.]+)/i.test(ua)) return { name: "Safari", version: RegExp.$1 };
+  if (/opr\/([\d.]+)/i.test(ua) || /opera/.test(ua))
+    return { name: "Opera", version: RegExp.$1 || "" };
+  if (/firefox\/([\d.]+)/i.test(ua))
+    return { name: "Firefox", version: RegExp.$1 };
+  if (/chrome\/([\d.]+)/i.test(ua))
+    return { name: "Chrome", version: RegExp.$1 };
+  if (/safari\/([\d.]+)/i.test(ua) && /version\/([\d.]+)/i.test(ua))
+    return { name: "Safari", version: RegExp.$1 };
   return { name: "Browser", version: "" };
 }
 
 function detectDeviceType(ua: string): string {
-  if (/iphone|android.*mobile|windows phone/.test(ua.toLowerCase())) return "Mobile";
+  if (/iphone|android.*mobile|windows phone/.test(ua.toLowerCase()))
+    return "Mobile";
   if (/ipad|tablet|android(?!.*mobile)/.test(ua.toLowerCase())) return "Tablet";
   return "Desktop";
 }
@@ -93,7 +103,8 @@ interface NavigatorExtended extends Navigator {
 
 function detectCPU(ua: string): string {
   const p = (navigator as NavigatorExtended).userAgentData?.platform || "";
-  if (/win/.test(p.toLowerCase()) || /windows/.test(ua.toLowerCase())) return "x86_64";
+  if (/win/.test(p.toLowerCase()) || /windows/.test(ua.toLowerCase()))
+    return "x86_64";
   if (/mac/.test(p.toLowerCase())) return "Apple Silicon / x86_64";
   if (/linux/.test(ua.toLowerCase())) return "x86_64 / ARM";
   if (/android|iphone/.test(ua.toLowerCase())) return "ARM";
@@ -109,7 +120,8 @@ function getGPU(): { vendor: string; renderer: string } {
     const dbg = gl.getExtension("WEBGL_debug_renderer_info");
     if (dbg) {
       const vendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || "Unknown";
-      const renderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "Unknown";
+      const renderer =
+        gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "Unknown";
       return { vendor, renderer };
     }
     return {
@@ -122,7 +134,6 @@ function getGPU(): { vendor: string; renderer: string } {
 }
 
 function shortenGPU(renderer: string): string {
-  // Trim ugly ANGLE strings down to a clean name
   return renderer
     .replace(/^ANGLE\s*\(/, "")
     .replace(/\)$/, "")
@@ -132,11 +143,11 @@ function shortenGPU(renderer: string): string {
 }
 
 function formatBytes(bytes: number): string {
-  if (bytes >= 1e12) return (bytes / 1e12).toFixed(2) + " TB";
-  if (bytes >= 1e9) return (bytes / 1e9).toFixed(2) + " GB";
-  if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + " MB";
-  if (bytes >= 1e3) return (bytes / 1e3).toFixed(0) + " KB";
-  return bytes + " B";
+  if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(2)} TB`;
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`;
+  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
+  if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(0)} KB`;
+  return `${bytes} B`;
 }
 
 function shortHash(s: string, len = 12): string {
@@ -146,11 +157,8 @@ function shortHash(s: string, len = 12): string {
     h = Math.imul(h, 0x01000193);
   }
   const hex = (h >>> 0).toString(16).padStart(8, "0");
-  // mix in length so different lengths differ
-  return (hex + (s.length.toString(16))).slice(0, len).toUpperCase();
+  return (hex + s.length.toString(16)).slice(0, len).toUpperCase();
 }
-
-/* ─── main hook ─── */
 
 export function useDeviceSpecs(): DeviceSpecsResult {
   const [result, setResult] = useState<DeviceSpecsResult>({
@@ -172,13 +180,11 @@ export function useDeviceSpecs(): DeviceSpecsResult {
       const deviceType = detectDeviceType(ua);
       const cpuArch = detectCPU(ua);
 
-      // CPU cores
       const cores = nav.hardwareConcurrency || 0;
+      const ramApprox = nav.deviceMemory
+        ? `${nav.deviceMemory} GB (approx)`
+        : "Restricted";
 
-      // Approximate RAM (Chrome only — deviceMemory is in GB, capped at 8)
-      const ramApprox = nav.deviceMemory ? `${nav.deviceMemory} GB (approx)` : "Restricted";
-
-      // Display
       const sw = window.screen.width;
       const sh = window.screen.height;
       const availW = window.screen.availWidth;
@@ -186,24 +192,20 @@ export function useDeviceSpecs(): DeviceSpecsResult {
       const dpr = window.devicePixelRatio || 1;
       const colorDepth = window.screen.colorDepth || 24;
       const orientation =
-        (window.screen.orientation && window.screen.orientation.type) ||
-        (sw > sh ? "landscape" : "portrait");
+        window.screen.orientation?.type || (sw > sh ? "landscape" : "portrait");
 
-      // GPU
       const gpu = getGPU();
 
-      // Network
       const conn = nav.connection || nav.mozConnection || nav.webkitConnection;
       const netType = conn?.effectiveType || "unknown";
-      const downlink = typeof conn?.downlink === "number" ? `${conn.downlink} Mbps` : "n/a";
+      const downlink =
+        typeof conn?.downlink === "number" ? `${conn.downlink} Mbps` : "n/a";
       const rtt = typeof conn?.rtt === "number" ? `${conn.rtt} ms` : "n/a";
       const online = nav.onLine;
 
-      // Touch
       const touchPoints = nav.maxTouchPoints || 0;
       const touchSupport = touchPoints > 0 ? `${touchPoints} points` : "none";
 
-      // Storage
       let storageQuota = "n/a";
       let storageUsed = "n/a";
       try {
@@ -212,25 +214,30 @@ export function useDeviceSpecs(): DeviceSpecsResult {
           if (est.quota) storageQuota = formatBytes(est.quota);
           if (est.usage) storageUsed = formatBytes(est.usage);
         }
-      } catch {}
+      } catch {
+        // ignore storage estimate errors
+      }
 
-      // Timezone / locale
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
       const lang = nav.language || "en";
       const langs = (nav.languages || []).slice(0, 3).join(", ") || lang;
-
-      // Cookies
       const cookies = nav.cookieEnabled ? "enabled" : "disabled";
 
-      // Online status
-      const onlineStatus = online ? "online" : "offline";
-
-      // Build fingerprint seed
-      const seed = [ua, platform, cores, ramApprox, sw, sh, dpr, gpu.renderer, tz, lang].join("|");
-      const fingerprint = "CIPHER-" + shortHash(seed, 12);
+      const seed = [
+        ua,
+        platform,
+        cores,
+        ramApprox,
+        sw,
+        sh,
+        dpr,
+        gpu.renderer,
+        tz,
+        lang,
+      ].join("|");
+      const fingerprint = `CIPHER-${shortHash(seed, 12)}`;
 
       const specs: DeviceSpec[] = [
-        // SYSTEM
         {
           key: "os",
           label: "Operating System",
@@ -266,7 +273,6 @@ export function useDeviceSpecs(): DeviceSpecsResult {
           status: "info",
           detail: "client-derived · no server storage",
         },
-        // HARDWARE
         {
           key: "cores",
           label: "CPU Cores",
@@ -302,7 +308,6 @@ export function useDeviceSpecs(): DeviceSpecsResult {
           category: "HARDWARE",
           status: touchPoints > 0 ? "info" : "ok",
         },
-        // DISPLAY
         {
           key: "screen",
           label: "Screen Resolution",
@@ -330,7 +335,6 @@ export function useDeviceSpecs(): DeviceSpecsResult {
           status: "ok",
           detail: orientation,
         },
-        // GRAPHICS
         {
           key: "gpu",
           label: "GPU Renderer",
@@ -348,7 +352,6 @@ export function useDeviceSpecs(): DeviceSpecsResult {
           category: "GRAPHICS",
           status: gpu.renderer === "Software" ? "warn" : "ok",
         },
-        // NETWORK
         {
           key: "net",
           label: "Connection",
@@ -367,11 +370,11 @@ export function useDeviceSpecs(): DeviceSpecsResult {
           status: "info",
           detail: "no remote lookup performed",
         },
-        // BROWSER
         {
           key: "browser",
           label: "Browser",
-          value: `${browser.name} ${browser.version.split(".")[0] || ""}`.trim(),
+          value:
+            `${browser.name} ${browser.version.split(".")[0] || ""}`.trim(),
           icon: "Compass",
           category: "BROWSER",
           status: "ok",
@@ -403,7 +406,6 @@ export function useDeviceSpecs(): DeviceSpecsResult {
           category: "BROWSER",
           status: cookies === "enabled" ? "ok" : "warn",
         },
-        // SESSION
         {
           key: "session",
           label: "Session ID",
@@ -414,20 +416,20 @@ export function useDeviceSpecs(): DeviceSpecsResult {
         },
       ];
 
-      // Battery (async, fills in after first paint)
       let battery: BatteryInfo = { level: null, charging: null };
       try {
         if (nav.getBattery) {
           const b = await nav.getBattery();
           battery = { level: b.level ?? null, charging: b.charging ?? null };
         }
-      } catch {}
+      } catch {
+        // ignore battery API errors
+      }
 
       if (cancelled) return;
       setResult({ specs, battery, fingerprint, ready: true });
     }
 
-    // tiny delay so we don't block first paint
     const t = setTimeout(gather, 50);
     return () => {
       cancelled = true;

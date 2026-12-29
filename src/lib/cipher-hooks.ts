@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Magnetic button — element translates toward cursor on hover.
@@ -10,7 +10,7 @@ export function useMagnetic<T extends HTMLElement>(strength = 0.3) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(pointer: coarse)").matches) return; // skip touch
+    if (window.matchMedia("(pointer: coarse)").matches) return;
 
     const onMove = (e: MouseEvent) => {
       const rect = el.getBoundingClientRect();
@@ -100,11 +100,9 @@ export function useTiltSpotlight<T extends HTMLElement>(max = 6) {
       const rect = el.getBoundingClientRect();
       const px = (e.clientX - rect.left) / rect.width;
       const py = (e.clientY - rect.top) / rect.height;
-      // Tilt
       const rx = (py - 0.5) * -2 * max;
       const ry = (px - 0.5) * 2 * max;
       el.style.transform = `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-      // Spotlight
       el.style.setProperty("--spot-x", `${px * 100}%`);
       el.style.setProperty("--spot-y", `${py * 100}%`);
     };
@@ -139,7 +137,7 @@ export function useScrollReveal<T extends HTMLElement>(threshold = 0.15) {
           }
         });
       },
-      { threshold }
+      { threshold },
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -154,7 +152,10 @@ export function useCursor() {
   const [pos, setPos] = useState({ x: 0.5, y: 0.5 });
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      setPos({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
+      setPos({
+        x: e.clientX / window.innerWidth,
+        y: e.clientY / window.innerHeight,
+      });
     };
     window.addEventListener("mousemove", onMove);
     return () => window.removeEventListener("mousemove", onMove);
@@ -232,7 +233,12 @@ export function useClock() {
 /**
  * Drift metric — for live telemetry.
  */
-export function useDriftMetric(initial: number, min: number, max: number, interval = 2000) {
+export function useDriftMetric(
+  initial: number,
+  min: number,
+  max: number,
+  interval = 2000,
+) {
   const [value, setValue] = useState(initial);
   useEffect(() => {
     const i = setInterval(() => {
@@ -253,9 +259,14 @@ export function useTypewriter(text: string, cps = 40, startDelay = 0) {
   const [displayed, setDisplayed] = useState("");
   const [done, setDone] = useState(false);
   useEffect(() => {
-    queueMicrotask(() => { if (!cancelled) { setDisplayed(""); setDone(false); } });
-    let i = 0;
     let cancelled = false;
+    let i = 0;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setDisplayed("");
+        setDone(false);
+      }
+    });
     const startTimer = setTimeout(function start() {
       const tick = () => {
         if (cancelled) return;
@@ -306,10 +317,10 @@ export function streamScan(
   target: string,
   onLine: (line: string) => void,
   onDone: () => void,
-  scripts: Record<string, string[]>
+  scripts: Record<string, string[]>,
 ) {
   const script = (scripts[toolId] || scripts.default).map((l) =>
-    l.replace(/\$\{target\}/g, target)
+    l.replace(/\$\{target\}/g, target),
   );
   let i = 0;
   let cancelled = false;

@@ -21,7 +21,22 @@ type BootSequenceProps = {
   onFinish?: () => void;
 };
 
-export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProps) {
+const BOOT_STORAGE_KEY = "cipher_boot_done_v1";
+
+function persistBootState(done: boolean) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(BOOT_STORAGE_KEY, done ? "1" : "0");
+  } catch {
+    // Private browsing / quota errors should never block entry
+  }
+}
+
+export function BootSequence({
+  onComplete,
+  onEnter,
+  onFinish,
+}: BootSequenceProps) {
   const { specs, battery, fingerprint, ready } = useDeviceSpecs();
   const [copied, setCopied] = useState(false);
   const [clock, setClock] = useState("");
@@ -41,14 +56,18 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
   }, []);
 
   const handleEnter = () => {
-    const store = useCipherStore.getState();
+    persistBootState(true);
 
-    // Landing/Probe removed: transition straight into the SOC shell
-    if (typeof store.setBootDone === "function") {
-      store.setBootDone(true);
-    }
-    if (typeof store.setView === "function") {
-      store.setView("dashboard");
+    try {
+      const store = useCipherStore.getState();
+      if (typeof store.setBootDone === "function") {
+        store.setBootDone(true);
+      }
+      if (typeof store.setView === "function") {
+        store.setView("dashboard");
+      }
+    } catch {
+      // Fallback to callback navigation below
     }
 
     if (onComplete) {
@@ -76,8 +95,13 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
       ? Math.round(battery.level * 100)
       : null;
 
-  const pickSpec = (keys: string[], fallbackValue: string, fallbackSub: string) => {
-    if (!Array.isArray(specs)) return { value: fallbackValue, sub: fallbackSub };
+  const pickSpec = (
+    keys: string[],
+    fallbackValue: string,
+    fallbackSub: string,
+  ) => {
+    if (!Array.isArray(specs))
+      return { value: fallbackValue, sub: fallbackSub };
     const found = specs.find((item) => {
       const hay = String(item?.label ?? "").toLowerCase();
       return keys.some((k) => hay.includes(k));
@@ -89,25 +113,73 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
     };
   };
 
-  const platformInfo = pickSpec(["os", "platform", "system"], "win32", "Desktop");
-  const cpuInfo = pickSpec(["cpu", "core", "processor"], "8 Cores", "navigator.hardwareConcurrency");
-  const memInfo = pickSpec(["memory", "ram"], "8 GB", "Client-side quota estimate");
-  const dispInfo = pickSpec(["display", "screen", "resolution"], "1536 ? 864", "Local Timezone");
-  const netInfo = pickSpec(["network", "net", "connection"], "Online", "Active Link");
-  const storInfo = pickSpec(["storage", "quota", "disk"], "10.74 GB", "Sandboxed browser origin");
+  const platformInfo = pickSpec(
+    ["os", "platform", "system"],
+    "win32",
+    "Desktop",
+  );
+  const cpuInfo = pickSpec(
+    ["cpu", "core", "processor"],
+    "8 Cores",
+    "navigator.hardwareConcurrency",
+  );
+  const memInfo = pickSpec(
+    ["memory", "ram"],
+    "8 GB",
+    "Client-side quota estimate",
+  );
+  const dispInfo = pickSpec(
+    ["display", "screen", "resolution"],
+    "1536 × 864",
+    "Local Timezone",
+  );
+  const netInfo = pickSpec(
+    ["network", "net", "connection"],
+    "Online",
+    "Active Link",
+  );
+  const storInfo = pickSpec(
+    ["storage", "quota", "disk"],
+    "10.74 GB",
+    "Sandboxed browser origin",
+  );
 
   const specCards = [
-    { label: "Platform & OS", value: platformInfo.value, sub: platformInfo.sub, icon: ShieldCheck },
+    {
+      label: "Platform & OS",
+      value: platformInfo.value,
+      sub: platformInfo.sub,
+      icon: ShieldCheck,
+    },
     { label: "Processor", value: cpuInfo.value, sub: cpuInfo.sub, icon: Cpu },
-    { label: "Memory (Approx)", value: memInfo.value, sub: memInfo.sub, icon: Sparkles },
-    { label: "Display Matrix", value: dispInfo.value, sub: dispInfo.sub, icon: Monitor },
-    { label: "Network State", value: netInfo.value, sub: netInfo.sub, icon: Wifi },
-    { label: "Storage Quota", value: storInfo.value, sub: storInfo.sub, icon: HardDrive },
+    {
+      label: "Memory (Approx)",
+      value: memInfo.value,
+      sub: memInfo.sub,
+      icon: Sparkles,
+    },
+    {
+      label: "Display Matrix",
+      value: dispInfo.value,
+      sub: dispInfo.sub,
+      icon: Monitor,
+    },
+    {
+      label: "Network State",
+      value: netInfo.value,
+      sub: netInfo.sub,
+      icon: Wifi,
+    },
+    {
+      label: "Storage Quota",
+      value: storInfo.value,
+      sub: storInfo.sub,
+      icon: HardDrive,
+    },
   ];
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#05070e] px-4 py-10 text-slate-100">
-      {/* Liquid Glass Backdrop */}
       <div className="pointer-events-none fixed inset-0">
         <div
           className="absolute left-1/2 top-[-120px] h-[520px] w-[960px] -translate-x-1/2 rounded-full opacity-55 blur-[130px]"
@@ -127,7 +199,6 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
       </div>
 
       <div className="relative z-10 w-full max-w-5xl space-y-6">
-        {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/12 bg-white/[0.04] px-6 py-5 shadow-[0_24px_80px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-cyan-200">
@@ -135,7 +206,7 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
               {ready ? "Device Authenticated · Apex-9" : "Probing Hardware"}
             </div>
             <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
-              CIPHER <span className="text-cyan-300/90 font-light">Probe</span>
+              CIPHER <span className="font-light text-cyan-300/90">Probe</span>
             </h1>
           </div>
 
@@ -144,16 +215,14 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
               <div className="text-[10px] uppercase tracking-widest text-slate-400">
                 Local Clock
               </div>
-              <div className="text-sm font-semibold text-cyan-200 tabular-nums">
+              <div className="text-sm font-semibold tabular-nums text-cyan-200">
                 {clock}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Main Bento */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Fingerprint & Power Card */}
           <div className="flex flex-col justify-between rounded-3xl border border-white/12 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-6 backdrop-blur-2xl lg:col-span-5">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -172,7 +241,8 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-[11px] text-slate-200 transition hover:border-cyan-300/50 hover:text-white"
+                  disabled={!fingerprint}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-[11px] text-slate-200 transition hover:border-cyan-300/50 hover:text-white disabled:opacity-45"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -192,7 +262,7 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
             <div className="mt-8 rounded-2xl border border-white/10 bg-slate-950/55 p-4">
               <div className="flex items-center justify-between font-mono text-xs">
                 <span className="text-slate-400">Battery Telemetry</span>
-                <span className="font-semibold text-white tabular-nums">
+                <span className="font-semibold tabular-nums text-white">
                   {batteryPct !== null ? `${batteryPct}%` : "N/A"}
                   {battery?.charging ? " · Charging" : ""}
                 </span>
@@ -206,7 +276,6 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
             </div>
           </div>
 
-          {/* Hardware Specs Grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
             {specCards.map((item) => {
               const Icon = item.icon;
@@ -221,7 +290,7 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
                     </span>
                     <Icon className="h-4 w-4 text-cyan-300/80 transition-transform group-hover:scale-110" />
                   </div>
-                  <div className="mt-4 font-mono text-2xl font-bold text-white tabular-nums">
+                  <div className="mt-4 font-mono text-2xl font-bold tabular-nums text-white">
                     {item.value}
                   </div>
                   <div className="mt-1 text-xs text-slate-400">{item.sub}</div>
@@ -231,7 +300,6 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
           </div>
         </div>
 
-        {/* Footer CTA */}
         <div className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-white/12 bg-white/[0.04] px-6 py-4 backdrop-blur-2xl sm:flex-row">
           <span className="font-mono text-xs text-slate-300">
             Clearance verified · Ready for workspace initialization

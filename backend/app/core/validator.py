@@ -11,12 +11,14 @@ Hard rules:
   * DNS pinning: the resolved IP is the IP we execute against; re-validated
     at execution time to defeat TOCTOU rebinding attacks.
 """
+
 from __future__ import annotations
 
 import asyncio
 import ipaddress
 import socket
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from app.core.config import get_settings
 from app.core.exceptions import TargetBlocked
@@ -24,9 +26,15 @@ from app.core.exceptions import TargetBlocked
 # Cloud metadata endpoints — NEVER bypassable, regardless of allowlist.
 HARD_BLOCKED_IPS = {
     ipaddress.ip_address("169.254.169.254"),  # AWS / GCP / Azure IMDS
-    ipaddress.ip_address("169.254.170.2"),     # AWS ECS task metadata
-    ipaddress.ip_address("fd00:ec2::254"),     # AWS IMDS IPv6
+    ipaddress.ip_address("169.254.170.2"),  # AWS ECS task metadata
+    ipaddress.ip_address("fd00:ec2::254"),  # AWS IMDS IPv6
 }
+
+PRIVATE_IPV4_NETWORKS = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+)
 
 
 def _is_private_or_reserved(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -38,7 +46,7 @@ def _is_private_or_reserved(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -
         or ip.is_multicast
         or ip.is_reserved
         or ip.is_unspecified
-        or any(ip in net for net in (ipaddress.ip_network('10.0.0.0/8'), ipaddress.ip_network('172.16.0.0/12'), ipaddress.ip_network('192.168.0.0/16')))
+        or any(ip in net for net in PRIVATE_IPV4_NETWORKS)
         or (isinstance(ip, ipaddress.IPv6Address) and ip.is_unique_local)
         or (isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None)
     )
@@ -46,6 +54,8 @@ def _is_private_or_reserved(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -
 
 def _is_allowed_lab(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     """Check the operator's lab allowlist (intentional in-scope ranges)."""
+    if ip in HARD_BLOCKED_IPS:
+        return False
     settings = get_settings()
     for cidr in settings.LAB_ALLOWLIST_CIDRS:
         try:
@@ -64,6 +74,8 @@ class ValidatedTarget:
     raw: str
     addresses: list[ipaddress.IPv4Address | ipaddress.IPv6Address]
     is_ip_literal: bool
+    scheme: str | None = None
+    host: str = ""
 
 
 def _check_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> None:
@@ -81,12 +93,32 @@ def _check_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> None:
         )
 
 
-def parse_ip_literal(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+def parse_ip_literal(
+    value: str,
+) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     """Return an IP object if `value` is an IP literal, else None."""
     try:
         return ipaddress.ip_address(value)
     except ValueError:
         return None
+
+
+def _extract_target_parts(raw: str) -> tuple[str | None, str]:
+    """Return (scheme_or_None, host) supporting web URLs for HTTP/HTTPS tools."""
+    lower = raw.lower()
+    if lower.startswith("ftp://"):
+        raise TargetBlocked("FTP targets are not allowed.")
+
+    if lower.startswith(("http://", "https://")):
+        parsed = urlsplit(raw)
+        if parsed.username is not None or parsed.password is not None:
+            raise TargetBlocked("URLs with embedded credentials are not allowed.")
+        host = (parsed.hostname or "").strip()
+        if not host:
+            raise TargetBlocked("URL target is missing a valid hostname.")
+        return parsed.scheme.lower(), host
+
+    return None, raw
 
 
 async def _async_resolve(host: str) -> list[str]:
@@ -118,16 +150,22 @@ async def validate_target(raw: str) -> ValidatedTarget:
         raise TargetBlocked("Target exceeds 509 characters.")
     if any(ch in raw for ch in (" ", "\t", "\n", "\r")):
         raise TargetBlocked("Target contains whitespace.")
-    if raw.lower().startswith(("http://", "https://", "ftp://")):
-        raise TargetBlocked("Target must be a hostname or IP, not a URL.")
 
-    literal = parse_ip_literal(raw)
+    scheme, host = _extract_target_parts(raw)
+
+    literal = parse_ip_literal(host)
     if literal is not None:
         _check_ip(literal)
-        return ValidatedTarget(raw=raw, addresses=[literal], is_ip_literal=True)
+        return ValidatedTarget(
+            raw=raw,
+            addresses=[literal],
+            is_ip_literal=True,
+            scheme=scheme,
+            host=host,
+        )
 
     # Hostname: resolve, then validate every resolved address.
-    ip_strings = await _async_resolve(raw)
+    ip_strings = await _async_resolve(host)
     addresses: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = []
     for ip_str in ip_strings:
         ip = parse_ip_literal(ip_str)
@@ -137,13 +175,21 @@ async def validate_target(raw: str) -> ValidatedTarget:
         addresses.append(ip)
     if not addresses:
         raise TargetBlocked(f"No usable addresses for {raw!r}.")
-    return ValidatedTarget(raw=raw, addresses=addresses, is_ip_literal=False)
+    return ValidatedTarget(
+        raw=raw,
+        addresses=addresses,
+        is_ip_literal=False,
+        scheme=scheme,
+        host=host,
+    )
 
 
 def assert_pinned_target(target: ValidatedTarget) -> None:
     """Re-validate the pinned IPs at execution time (TOCTOU defense)."""
     for ip in target.addresses:
-        if ip in HARD_BLOCKED_IPS or (_is_private_or_reserved(ip) and not _is_allowed_lab(ip)):
+        if ip in HARD_BLOCKED_IPS or (
+            _is_private_or_reserved(ip) and not _is_allowed_lab(ip)
+        ):
             raise TargetBlocked(
                 f"Pinned target {ip} failed re-validation (possible DNS rebinding)."
             )

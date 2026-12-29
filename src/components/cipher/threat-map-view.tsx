@@ -94,7 +94,6 @@ export function ThreatMapView() {
 
   return (
     <div className="flex flex-col gap-3 text-slate-100">
-      {/* Header & Filters */}
       <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
@@ -145,9 +144,7 @@ export function ThreatMapView() {
         </div>
       </div>
 
-      {/* Main Layout */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        {/* Map Canvas */}
         <section className="soc-panel relative flex min-h-[430px] flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#070d16]/90 p-4 backdrop-blur-xl lg:col-span-8">
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-cyan-200">
@@ -161,7 +158,6 @@ export function ThreatMapView() {
           </div>
 
           <div className="relative my-3 flex-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[radial-gradient(circle_at_50%_45%,rgba(34,211,238,0.14),rgba(5,9,17,0.96)_72%)]">
-            {/* Grid Lines */}
             <div
               className="absolute inset-0 opacity-25"
               style={{
@@ -171,10 +167,8 @@ export function ThreatMapView() {
               }}
             />
 
-            {/* Sweep Ring */}
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-400/15" />
 
-            {/* Pins */}
             {filtered.map((evt) => {
               const isSelected = activeEvent?.id === evt.id;
               const dotColor =
@@ -202,7 +196,6 @@ export function ThreatMapView() {
             })}
           </div>
 
-          {/* Selected Vector Strip */}
           {activeEvent && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#050911]/90 px-3 py-2 font-mono text-xs">
               <div className="flex items-center gap-2">
@@ -221,7 +214,6 @@ export function ThreatMapView() {
           )}
         </section>
 
-        {/* Event Feed */}
         <aside className="soc-panel flex flex-col gap-2.5 rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl lg:col-span-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Incident Feed</h2>

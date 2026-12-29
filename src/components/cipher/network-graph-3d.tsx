@@ -46,11 +46,22 @@ const NODE_DATA = [
 ];
 
 const EDGES = [
-  ["core", "osint"], ["core", "pentest"], ["core", "intel"],
-  ["osint", "whois"], ["osint", "dns"], ["osint", "subdomains"], ["osint", "ssl"],
-  ["pentest", "nmap"], ["pentest", "sqli"], ["pentest", "xss"],
-  ["intel", "shodan"], ["intel", "cve"], ["intel", "vt"],
-  ["dns", "cve"], ["nmap", "shodan"], ["subdomains", "vt"],
+  ["core", "osint"],
+  ["core", "pentest"],
+  ["core", "intel"],
+  ["osint", "whois"],
+  ["osint", "dns"],
+  ["osint", "subdomains"],
+  ["osint", "ssl"],
+  ["pentest", "nmap"],
+  ["pentest", "sqli"],
+  ["pentest", "xss"],
+  ["intel", "shodan"],
+  ["intel", "cve"],
+  ["intel", "vt"],
+  ["dns", "cve"],
+  ["nmap", "shodan"],
+  ["subdomains", "vt"],
 ];
 
 function hexToInt(hex: string): number {
@@ -59,8 +70,11 @@ function hexToInt(hex: string): number {
 
 export function NetworkGraph3D({ className = "" }: Graph3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [selectedNode, setSelectedNode] = useState<typeof NODE_DATA[0] | null>(null);
-  const selectedRef = useRef<typeof NODE_DATA[0] | null>(null);
+  const [selectedNode, setSelectedNode] = useState<
+    (typeof NODE_DATA)[0] | null
+  >(null);
+  const [contextLost, setContextLost] = useState(false);
+  const selectedRef = useRef<(typeof NODE_DATA)[0] | null>(null);
 
   useEffect(() => {
     selectedRef.current = selectedNode;
@@ -71,13 +85,13 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
     if (!mount) return;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x02030A, 0.008);
+    scene.fog = new THREE.FogExp2(0x02030a, 0.008);
 
     const camera = new THREE.PerspectiveCamera(
       55,
       mount.clientWidth / mount.clientHeight,
       0.1,
-      1000
+      1000,
     );
     camera.position.set(0, 8, 95);
 
@@ -103,6 +117,8 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
     // ── Create nodes ──────────────────────────────────────
     const nodes: Node3D[] = [];
     const nodeMap = new Map<string, Node3D>();
+    const coreRings: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material }> =
+      [];
 
     NODE_DATA.forEach((data) => {
       const isCore = data.type === "core";
@@ -110,7 +126,6 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
       const size = isCore ? 2.6 : isCluster ? 1.9 : 1.1;
       const hexColor = hexToInt(data.color);
 
-      // Main sphere with physical material (better lighting)
       const geometry = new THREE.SphereGeometry(size, 48, 48);
       const material = new THREE.MeshPhysicalMaterial({
         color: hexColor,
@@ -123,27 +138,34 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
       });
       const mesh = new THREE.Mesh(geometry, material);
 
-      // Position
       if (isCore) {
         mesh.position.set(0, 0, 0);
       } else if (isCluster) {
-        const clusterIdx = NODE_DATA.filter((n) => n.type === "cluster").indexOf(data);
+        const clusterIdx = NODE_DATA.filter(
+          (n) => n.type === "cluster",
+        ).indexOf(data);
         const angle = clusterIdx * ((Math.PI * 2) / 3);
         mesh.position.set(Math.cos(angle) * 26, Math.sin(angle) * 26, 0);
       } else {
-        const parentCluster = ["whois", "dns", "subdomains", "ssl"].includes(data.id)
+        const parentCluster = ["whois", "dns", "subdomains", "ssl"].includes(
+          data.id,
+        )
           ? "osint"
           : ["nmap", "sqli", "xss"].includes(data.id)
             ? "pentest"
             : "intel";
         const parent = NODE_DATA.find((n) => n.id === parentCluster)!;
-        const parentIdx = NODE_DATA.filter((n) => n.type === "cluster").indexOf(parent);
+        const parentIdx = NODE_DATA.filter((n) => n.type === "cluster").indexOf(
+          parent,
+        );
         const parentAngle = parentIdx * ((Math.PI * 2) / 3);
         const px = Math.cos(parentAngle) * 26;
         const py = Math.sin(parentAngle) * 26;
         const siblings = NODE_DATA.filter((n) => {
-          if (parentCluster === "osint") return ["whois", "dns", "subdomains", "ssl"].includes(n.id);
-          if (parentCluster === "pentest") return ["nmap", "sqli", "xss"].includes(n.id);
+          if (parentCluster === "osint")
+            return ["whois", "dns", "subdomains", "ssl"].includes(n.id);
+          if (parentCluster === "pentest")
+            return ["nmap", "sqli", "xss"].includes(n.id);
           return ["shodan", "cve", "vt"].includes(n.id);
         });
         const sibIdx = siblings.findIndex((s) => s.id === data.id);
@@ -152,13 +174,12 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
         mesh.position.set(
           px + Math.cos(orbitAngle) * r,
           py + Math.sin(orbitAngle) * r,
-          (Math.random() - 0.5) * 6
+          (Math.random() - 0.5) * 6,
         );
       }
 
       scene.add(mesh);
 
-      // Halo (outer glow sphere)
       const haloGeo = new THREE.SphereGeometry(size * 1.6, 32, 32);
       const haloMat = new THREE.MeshBasicMaterial({
         color: hexColor,
@@ -169,17 +190,32 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
       const halo = new THREE.Mesh(haloGeo, haloMat);
       mesh.add(halo);
 
-      // Core: extra outer ring
       if (isCore) {
         const ringGeo = new THREE.TorusGeometry(size * 2.4, 0.08, 8, 64);
-        const ringMat = new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.5 });
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: hexColor,
+          transparent: true,
+          opacity: 0.5,
+        });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.rotation.x = Math.PI / 2;
         mesh.add(ring);
-        const ring2 = new THREE.Mesh(ringGeo, ringMat);
+
+        const ring2Geo = new THREE.TorusGeometry(size * 2.4, 0.08, 8, 64);
+        const ring2Mat = new THREE.MeshBasicMaterial({
+          color: hexColor,
+          transparent: true,
+          opacity: 0.5,
+        });
+        const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
         ring2.rotation.x = Math.PI / 3;
         ring2.rotation.y = Math.PI / 4;
         mesh.add(ring2);
+
+        coreRings.push(
+          { geo: ringGeo, mat: ringMat },
+          { geo: ring2Geo, mat: ring2Mat },
+        );
       }
 
       const node: Node3D = {
@@ -193,7 +229,7 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
         velocity: new THREE.Vector3(
           (Math.random() - 0.5) * 0.015,
           (Math.random() - 0.5) * 0.015,
-          (Math.random() - 0.5) * 0.015
+          (Math.random() - 0.5) * 0.015,
         ),
         pulsePhase: Math.random() * Math.PI * 2,
         position: mesh.position.clone(),
@@ -202,20 +238,22 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
       nodeMap.set(data.id, node);
     });
 
-    // ── Create edges (with curve for premium look) ────────
+    // ── Create edges ──────────────────────────────────────
     const edges: Edge3D[] = [];
     EDGES.forEach(([s, t]) => {
       const source = nodeMap.get(s);
       const target = nodeMap.get(t);
       if (!source || !target) return;
 
-      // Curved line using midpoint offset
-      const mid = source.mesh.position.clone().add(target.mesh.position).multiplyScalar(0.5);
-      mid.y += 4; // arc upward
+      const mid = source.mesh.position
+        .clone()
+        .add(target.mesh.position)
+        .multiplyScalar(0.5);
+      mid.y += 4;
       const curve = new THREE.QuadraticBezierCurve3(
         source.mesh.position.clone(),
         mid,
-        target.mesh.position.clone()
+        target.mesh.position.clone(),
       );
       const points = curve.getPoints(20);
       const geometry = new THREE.BufferGeometry().setFromPoints(points);
@@ -230,15 +268,23 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
     });
 
     // ── Flow particles along edges ────────────────────────
-    const flowParticles: Array<{ mesh: THREE.Mesh; edge: Edge3D; t: number; speed: number; curve: THREE.QuadraticBezierCurve3 }> = [];
+    const flowParticles: Array<{
+      mesh: THREE.Mesh;
+      edge: Edge3D;
+      t: number;
+      speed: number;
+      curve: THREE.QuadraticBezierCurve3;
+    }> = [];
     edges.forEach((edge) => {
-      // Recreate curve for flow particles
-      const mid = edge.source.mesh.position.clone().add(edge.target.mesh.position).multiplyScalar(0.5);
+      const mid = edge.source.mesh.position
+        .clone()
+        .add(edge.target.mesh.position)
+        .multiplyScalar(0.5);
       mid.y += 4;
       const curve = new THREE.QuadraticBezierCurve3(
         edge.source.mesh.position.clone(),
         mid,
-        edge.target.mesh.position.clone()
+        edge.target.mesh.position.clone(),
       );
       const geo = new THREE.SphereGeometry(0.32, 12, 12);
       const mat = new THREE.MeshBasicMaterial({
@@ -248,7 +294,13 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
       });
       const mesh = new THREE.Mesh(geo, mat);
       scene.add(mesh);
-      flowParticles.push({ mesh, edge, t: Math.random(), speed: 0.004 + Math.random() * 0.006, curve });
+      flowParticles.push({
+        mesh,
+        edge,
+        t: Math.random(),
+        speed: 0.004 + Math.random() * 0.006,
+        curve,
+      });
     });
 
     // ── Background star field ─────────────────────────────
@@ -263,17 +315,25 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
       starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       starPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
       starPositions[i * 3 + 2] = r * Math.cos(phi);
-      // Color variation
       const c = Math.random();
       if (c > 0.7) {
-        starColors[i * 3] = 0.4; starColors[i * 3 + 1] = 0.8; starColors[i * 3 + 2] = 1.0; // cyan tint
+        starColors[i * 3] = 0.4;
+        starColors[i * 3 + 1] = 0.8;
+        starColors[i * 3 + 2] = 1.0;
       } else if (c > 0.4) {
-        starColors[i * 3] = 0.7; starColors[i * 3 + 1] = 0.5; starColors[i * 3 + 2] = 1.0; // violet
+        starColors[i * 3] = 0.7;
+        starColors[i * 3 + 1] = 0.5;
+        starColors[i * 3 + 2] = 1.0;
       } else {
-        starColors[i * 3] = 0.9; starColors[i * 3 + 1] = 0.9; starColors[i * 3 + 2] = 1.0; // white
+        starColors[i * 3] = 0.9;
+        starColors[i * 3 + 1] = 0.9;
+        starColors[i * 3 + 2] = 1.0;
       }
     }
-    starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+    starGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(starPositions, 3),
+    );
     starGeo.setAttribute("color", new THREE.BufferAttribute(starColors, 3));
     const starMat = new THREE.PointsMaterial({
       size: 0.5,
@@ -294,10 +354,12 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
     let autoRot = true;
     let targetRotY = 0;
     let targetRotX = 0.15;
+    let resumeTimer: ReturnType<typeof setTimeout> | null = null;
 
     const onDown = (e: MouseEvent) => {
       isDragging = true;
       autoRot = false;
+      if (resumeTimer) clearTimeout(resumeTimer);
       prevX = e.clientX;
       prevY = e.clientY;
       renderer.domElement.style.cursor = "grabbing";
@@ -315,18 +377,22 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
     const onUp = () => {
       isDragging = false;
       renderer.domElement.style.cursor = "grab";
-      setTimeout(() => { autoRot = true; }, 2500);
+      resumeTimer = setTimeout(() => {
+        autoRot = true;
+      }, 2500);
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      camera.position.z = Math.max(45, Math.min(180, camera.position.z + e.deltaY * 0.05));
+      camera.position.z = Math.max(
+        45,
+        Math.min(180, camera.position.z + e.deltaY * 0.05),
+      );
     };
     const onClick = (e: MouseEvent) => {
-      // Raycast for node selection
       const rect = renderer.domElement.getBoundingClientRect();
       const mouse = new THREE.Vector2(
         ((e.clientX - rect.left) / rect.width) * 2 - 1,
-        -((e.clientY - rect.top) / rect.height) * 2 + 1
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
       );
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(mouse, camera);
@@ -347,11 +413,13 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
     renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
     renderer.domElement.addEventListener("click", onClick);
 
-    // ── Animation loop ────────────────────────────────────
+    // ── WebGL context loss recovery ───────────────────────
     let raf = 0;
+    let isContextLost = false;
     const clock = new THREE.Clock();
 
     const animate = () => {
+      if (isContextLost) return;
       raf = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
@@ -362,7 +430,6 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
       scene.rotation.y = rotY;
       scene.rotation.x = rotX;
 
-      // Pulse nodes (scale + emissive)
       nodes.forEach((n) => {
         const pulse = 1 + Math.sin(t * 1.5 + n.pulsePhase) * 0.07;
         n.mesh.scale.setScalar(pulse);
@@ -372,17 +439,17 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
           mat.emissiveIntensity = 0.8 + Math.sin(t * 2) * 0.25;
         } else if (n.type === "cluster") {
           const mat = n.mesh.material as THREE.MeshPhysicalMaterial;
-          mat.emissiveIntensity = 0.55 + Math.sin(t * 1.5 + n.pulsePhase) * 0.15;
+          mat.emissiveIntensity =
+            0.55 + Math.sin(t * 1.5 + n.pulsePhase) * 0.15;
         }
 
-        // Halo pulse
         if (n.haloMesh) {
           const haloMat = n.haloMesh.material as THREE.MeshBasicMaterial;
-          const baseOpacity = n.type === "core" ? 0.18 : n.type === "cluster" ? 0.10 : 0.06;
+          const baseOpacity =
+            n.type === "core" ? 0.18 : n.type === "cluster" ? 0.1 : 0.06;
           haloMat.opacity = baseOpacity + Math.sin(t * 2 + n.pulsePhase) * 0.04;
         }
 
-        // Selected node: extra glow
         if (selectedRef.current?.id === n.id) {
           const mat = n.mesh.material as THREE.MeshPhysicalMaterial;
           mat.emissiveIntensity = 1.5;
@@ -392,29 +459,33 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
         }
       });
 
-      // Update edges (rebuild curve positions)
       edges.forEach((e) => {
-        const mid = e.source.mesh.position.clone().add(e.target.mesh.position).multiplyScalar(0.5);
+        const mid = e.source.mesh.position
+          .clone()
+          .add(e.target.mesh.position)
+          .multiplyScalar(0.5);
         mid.y += 4;
         const curve = new THREE.QuadraticBezierCurve3(
           e.source.mesh.position,
           mid,
-          e.target.mesh.position
+          e.target.mesh.position,
         );
         const points = curve.getPoints(20);
-        const positions = e.line.geometry.attributes.position as THREE.BufferAttribute;
+        const positions = e.line.geometry.attributes
+          .position as THREE.BufferAttribute;
         for (let i = 0; i < points.length; i++) {
           positions.setXYZ(i, points[i].x, points[i].y, points[i].z);
         }
         positions.needsUpdate = true;
       });
 
-      // Flow particles along curves
       flowParticles.forEach((p) => {
         p.t += p.speed;
         if (p.t > 1) p.t = 0;
-        // Update curve (in case nodes moved slightly)
-        const mid = p.edge.source.mesh.position.clone().add(p.edge.target.mesh.position).multiplyScalar(0.5);
+        const mid = p.edge.source.mesh.position
+          .clone()
+          .add(p.edge.target.mesh.position)
+          .multiplyScalar(0.5);
         mid.y += 4;
         p.curve.v0.copy(p.edge.source.mesh.position);
         p.curve.v1.copy(mid);
@@ -422,15 +493,12 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
         const pos = p.curve.getPoint(p.t);
         p.mesh.position.copy(pos);
         const mat = p.mesh.material as THREE.MeshBasicMaterial;
-        // Fade in/out at start/end
         mat.opacity = 0.95 * Math.sin(p.t * Math.PI);
       });
 
-      // Star rotation
       stars.rotation.y += 0.0004;
       stars.rotation.x += 0.0001;
 
-      // Animate point lights
       pointCyan.intensity = 2.5 + Math.sin(t * 1.5) * 0.5;
       pointViolet.position.x = Math.cos(t * 0.3) * 35;
       pointViolet.position.z = Math.sin(t * 0.3) * 35;
@@ -439,6 +507,30 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
 
       renderer.render(scene, camera);
     };
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      isContextLost = true;
+      cancelAnimationFrame(raf);
+      setContextLost(true);
+    };
+    const onContextRestored = () => {
+      isContextLost = false;
+      setContextLost(false);
+      animate();
+    };
+
+    renderer.domElement.addEventListener(
+      "webglcontextlost",
+      onContextLost,
+      false,
+    );
+    renderer.domElement.addEventListener(
+      "webglcontextrestored",
+      onContextRestored,
+      false,
+    );
+
     animate();
 
     const onResize = () => {
@@ -450,16 +542,32 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
     window.addEventListener("resize", onResize);
 
     return () => {
+      isContextLost = true;
       cancelAnimationFrame(raf);
+      if (resumeTimer) clearTimeout(resumeTimer);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
       renderer.domElement.removeEventListener("mousedown", onDown);
       renderer.domElement.removeEventListener("wheel", onWheel);
       renderer.domElement.removeEventListener("click", onClick);
-      mount.removeChild(renderer.domElement);
+      renderer.domElement.removeEventListener(
+        "webglcontextlost",
+        onContextLost,
+      );
+      renderer.domElement.removeEventListener(
+        "webglcontextrestored",
+        onContextRestored,
+      );
+      if (renderer.domElement.parentNode === mount) {
+        mount.removeChild(renderer.domElement);
+      }
       renderer.dispose();
-      // Dispose geometries/materials
+
+      coreRings.forEach((r) => {
+        r.geo.dispose();
+        r.mat.dispose();
+      });
       nodes.forEach((n) => {
         n.mesh.geometry.dispose();
         (n.mesh.material as THREE.Material).dispose();
@@ -482,8 +590,18 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
   }, []);
 
   return (
-    <div className={`relative h-full w-full overflow-hidden rounded-2xl border border-[var(--cipher-border)] bg-[var(--cipher-bg)] ${className}`}>
+    <div
+      className={`relative h-full w-full overflow-hidden rounded-2xl border border-[var(--cipher-border)] bg-[var(--cipher-bg)] ${className}`}
+    >
       <div ref={mountRef} className="h-full w-full" />
+
+      {contextLost && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/75 backdrop-blur-sm">
+          <div className="rounded-xl border border-amber-400/35 bg-[#080d14] px-4 py-3 font-mono text-xs text-amber-200">
+            WebGL context lost — waiting for GPU recovery...
+          </div>
+        </div>
+      )}
 
       {/* Overlay info */}
       <div className="pointer-events-none absolute left-4 top-4 z-10">
@@ -507,8 +625,14 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
           { label: "Pentest", color: "#FB7185" },
           { label: "Intel", color: "#34D399" },
         ].map((c) => (
-          <div key={c.label} className="flex items-center gap-1.5 rounded-full border border-[var(--cipher-border)] bg-black/40 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--cipher-muted)] backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: c.color, boxShadow: `0 0 4px ${c.color}` }} />
+          <div
+            key={c.label}
+            className="flex items-center gap-1.5 rounded-full border border-[var(--cipher-border)] bg-black/40 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[var(--cipher-muted)] backdrop-blur-md"
+          >
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ background: c.color, boxShadow: `0 0 4px ${c.color}` }}
+            />
             {c.label}
           </div>
         ))}
@@ -533,8 +657,13 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
               }}
             >
               <div className="flex items-center gap-2">
-                <Crosshair className="h-4 w-4" style={{ color: selectedNode.color }} />
-                <span className="font-mono text-xs font-bold text-white">{selectedNode.label}</span>
+                <Crosshair
+                  className="h-4 w-4"
+                  style={{ color: selectedNode.color }}
+                />
+                <span className="font-mono text-xs font-bold text-white">
+                  {selectedNode.label}
+                </span>
               </div>
               <button
                 onClick={() => setSelectedNode(null)}
@@ -546,7 +675,12 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
             <div className="space-y-2 p-4 font-mono text-[10px]">
               <div className="flex justify-between">
                 <span className="text-[var(--cipher-muted)]">TYPE</span>
-                <span className="uppercase" style={{ color: selectedNode.color }}>{selectedNode.type}</span>
+                <span
+                  className="uppercase"
+                  style={{ color: selectedNode.color }}
+                >
+                  {selectedNode.type}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--cipher-muted)]">ID</span>
@@ -554,7 +688,14 @@ export function NetworkGraph3D({ className = "" }: Graph3DProps) {
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--cipher-muted)]">CONNECTIONS</span>
-                <span className="text-white">{EDGES.filter((e) => e[0] === selectedNode.id || e[1] === selectedNode.id).length}</span>
+                <span className="text-white">
+                  {
+                    EDGES.filter(
+                      (e) =>
+                        e[0] === selectedNode.id || e[1] === selectedNode.id,
+                    ).length
+                  }
+                </span>
               </div>
             </div>
           </motion.div>

@@ -1,48 +1,57 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import React, { useCallback, useSyncExternalStore } from "react";
 import { AppShell } from "@/components/cipher/app-shell";
 import { BootSequence } from "@/components/cipher/boot-sequence";
 
-const INTRO_STORAGE_KEY = "cipher_v4_intro_seen";
+const INTRO_STORAGE_KEY = "cipher_intro_seen_v1";
+const INTRO_EVENT = "cipher:intro-change";
 
-export default function Page() {
-  const [checked, setChecked] = useState(false);
-  const [showIntro, setShowIntro] = useState(false);
+function subscribeIntro(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  window.addEventListener("storage", handler);
+  window.addEventListener(INTRO_EVENT, handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener(INTRO_EVENT, handler);
+  };
+}
 
-  useEffect(() => {
-    try {
-      const seen = window.localStorage.getItem(INTRO_STORAGE_KEY) === "1";
-      setShowIntro(!seen);
-    } catch {
-      setShowIntro(true);
-    } finally {
-      setChecked(true);
+function getIntroSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(INTRO_STORAGE_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+export default function HomePage() {
+  const showIntro = useSyncExternalStore(
+    subscribeIntro,
+    getIntroSnapshot,
+    () => false,
+  );
+
+  const completeIntro = useCallback(() => {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(INTRO_STORAGE_KEY, "1");
+      } catch {
+        // ignore storage errors
+      }
+      window.dispatchEvent(new Event(INTRO_EVENT));
     }
   }, []);
 
-  const completeIntro = () => {
-    try {
-      window.localStorage.setItem(INTRO_STORAGE_KEY, "1");
-    } catch {
-      // ignore storage errors
-    }
-    setShowIntro(false);
-  };
-
-  if (!checked) {
-    return <main className="min-h-screen bg-[#05080e]" />;
-  }
-
   if (showIntro) {
     return (
-      <main className="min-h-screen bg-[#05080e] text-slate-100">
-        <BootSequence
-          onComplete={completeIntro}
-          onEnter={completeIntro}
-          onFinish={completeIntro}
-        />
-      </main>
+      <BootSequence
+        onComplete={completeIntro}
+        onEnter={completeIntro}
+        onFinish={completeIntro}
+      />
     );
   }
 

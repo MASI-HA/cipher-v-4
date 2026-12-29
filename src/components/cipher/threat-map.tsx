@@ -13,11 +13,7 @@ import {
   Play,
   X,
 } from "lucide-react";
-import {
-  RealWorldMap,
-  type MapCity,
-  type MapAttack,
-} from "./real-world-map";
+import { RealWorldMap, type MapCity, type MapAttack } from "./real-world-map";
 
 /* ════════════════════════════════════════════════════════════════
    LiveThreatMap — uses the REAL topojson world map (continents +
@@ -27,7 +23,13 @@ import {
 
 interface Attack {
   id: number;
-  from: { lat: number; lng: number; name: string; country: string; flag: string };
+  from: {
+    lat: number;
+    lng: number;
+    name: string;
+    country: string;
+    flag: string;
+  };
   to: { lat: number; lng: number; name: string; country: string; flag: string };
   type: AttackType;
   port: number;
@@ -66,13 +68,6 @@ const TYPE_COLOR: Record<AttackType, string> = {
   SSRF: "#8B5CF6",
 };
 
-const SEVERITY_GLOW: Record<string, number> = {
-  low: 0.4,
-  med: 0.65,
-  high: 0.85,
-  crit: 1,
-};
-
 const CITIES: Array<{
   name: string;
   country: string;
@@ -87,28 +82,76 @@ const CITIES: Array<{
   { name: "Tokyo", country: "Japan", flag: "🇯🇵", lat: 35.69, lng: 139.69 },
   { name: "Seoul", country: "S.Korea", flag: "🇰🇷", lat: 37.57, lng: 126.98 },
   { name: "New York", country: "USA", flag: "🇺🇸", lat: 40.71, lng: -74.0 },
-  { name: "San Francisco", country: "USA", flag: "🇺🇸", lat: 37.77, lng: -122.41 },
+  {
+    name: "San Francisco",
+    country: "USA",
+    flag: "🇺🇸",
+    lat: 37.77,
+    lng: -122.41,
+  },
   { name: "Washington", country: "USA", flag: "🇺🇸", lat: 38.9, lng: -77.04 },
   { name: "Los Angeles", country: "USA", flag: "🇺🇸", lat: 34.05, lng: -118.24 },
   { name: "Toronto", country: "Canada", flag: "🇨🇦", lat: 43.65, lng: -79.38 },
   { name: "London", country: "UK", flag: "🇬🇧", lat: 51.51, lng: -0.13 },
   { name: "Berlin", country: "Germany", flag: "🇩🇪", lat: 52.52, lng: 13.4 },
   { name: "Paris", country: "France", flag: "🇫🇷", lat: 48.85, lng: 2.35 },
-  { name: "Amsterdam", country: "Netherlands", flag: "🇳🇱", lat: 52.37, lng: 4.9 },
+  {
+    name: "Amsterdam",
+    country: "Netherlands",
+    flag: "🇳🇱",
+    lat: 52.37,
+    lng: 4.9,
+  },
   { name: "Madrid", country: "Spain", flag: "🇪🇸", lat: 40.42, lng: -3.7 },
   { name: "Stockholm", country: "Sweden", flag: "🇸🇪", lat: 59.33, lng: 18.07 },
-  { name: "Singapore", country: "Singapore", flag: "🇸🇬", lat: 1.35, lng: 103.82 },
+  {
+    name: "Singapore",
+    country: "Singapore",
+    flag: "🇸🇬",
+    lat: 1.35,
+    lng: 103.82,
+  },
   { name: "Mumbai", country: "India", flag: "🇮🇳", lat: 19.08, lng: 72.88 },
   { name: "Delhi", country: "India", flag: "🇮🇳", lat: 28.61, lng: 77.21 },
-  { name: "Sydney", country: "Australia", flag: "🇦🇺", lat: -33.87, lng: 151.21 },
-  { name: "São Paulo", country: "Brazil", flag: "🇧🇷", lat: -23.55, lng: -46.63 },
-  { name: "Buenos Aires", country: "Argentina", flag: "🇦🇷", lat: -34.61, lng: -58.39 },
+  {
+    name: "Sydney",
+    country: "Australia",
+    flag: "🇦🇺",
+    lat: -33.87,
+    lng: 151.21,
+  },
+  {
+    name: "São Paulo",
+    country: "Brazil",
+    flag: "🇧🇷",
+    lat: -23.55,
+    lng: -46.63,
+  },
+  {
+    name: "Buenos Aires",
+    country: "Argentina",
+    flag: "🇦🇷",
+    lat: -34.61,
+    lng: -58.39,
+  },
   { name: "Dubai", country: "UAE", flag: "🇦🇪", lat: 25.2, lng: 55.27 },
   { name: "Istanbul", country: "Turkey", flag: "🇹🇷", lat: 41.01, lng: 28.98 },
   { name: "Cairo", country: "Egypt", flag: "🇪🇬", lat: 30.04, lng: 31.23 },
   { name: "Lagos", country: "Nigeria", flag: "🇳🇬", lat: 6.52, lng: 3.38 },
-  { name: "Johannesburg", country: "S.Africa", flag: "🇿🇦", lat: -26.2, lng: 28.05 },
-  { name: "Mexico City", country: "Mexico", flag: "🇲🇽", lat: 19.43, lng: -99.13 },
+  {
+    name: "Johannesburg",
+    country: "S.Africa",
+    flag: "🇿🇦",
+    lat: -26.2,
+    lng: 28.05,
+  },
+  {
+    name: "Mexico City",
+    country: "Mexico",
+    flag: "🇲🇽",
+    lat: 19.43,
+    lng: -99.13,
+  },
   { name: "Bogotá", country: "Colombia", flag: "🇨🇴", lat: 4.71, lng: -74.07 },
 ];
 
@@ -211,8 +254,20 @@ function randomAttack(): Attack {
   const severityRoll = Math.random();
   return {
     id: Date.now() + Math.random() * 1000,
-    from: { lat: from.lat, lng: from.lng, name: from.name, country: from.country, flag: from.flag },
-    to: { lat: to.lat, lng: to.lng, name: to.name, country: to.country, flag: to.flag },
+    from: {
+      lat: from.lat,
+      lng: from.lng,
+      name: from.name,
+      country: from.country,
+      flag: from.flag,
+    },
+    to: {
+      lat: to.lat,
+      lng: to.lng,
+      name: to.name,
+      country: to.country,
+      flag: to.flag,
+    },
     type,
     port: svc.port,
     service: svc.service,
@@ -220,10 +275,10 @@ function randomAttack(): Attack {
       severityRoll > 0.75
         ? "crit"
         : severityRoll > 0.5
-        ? "high"
-        : severityRoll > 0.25
-        ? "med"
-        : "low",
+          ? "high"
+          : severityRoll > 0.25
+            ? "med"
+            : "low",
     payload: payloads[Math.floor(Math.random() * payloads.length)],
     timestamp: new Date().toLocaleTimeString("en-US", { hour12: false }),
   };
@@ -254,7 +309,6 @@ export function LiveThreatMap() {
     return () => clearInterval(i);
   }, [paused]);
 
-  // Build the props for the RealWorldMap
   const mapCities: MapCity[] = CITIES.map((c) => ({
     name: c.name,
     country: c.country,
@@ -265,8 +319,20 @@ export function LiveThreatMap() {
 
   const mapAttacks: MapAttack[] = attacks.map((a) => ({
     id: a.id,
-    from: { name: a.from.name, country: a.from.country, flag: a.from.flag, lat: a.from.lat, lng: a.from.lng },
-    to: { name: a.to.name, country: a.to.country, flag: a.to.flag, lat: a.to.lat, lng: a.to.lng },
+    from: {
+      name: a.from.name,
+      country: a.from.country,
+      flag: a.from.flag,
+      lat: a.from.lat,
+      lng: a.from.lng,
+    },
+    to: {
+      name: a.to.name,
+      country: a.to.country,
+      flag: a.to.flag,
+      lat: a.to.lat,
+      lng: a.to.lng,
+    },
     color: TYPE_COLOR[a.type],
     severity: a.severity,
     type: a.type,
@@ -274,7 +340,6 @@ export function LiveThreatMap() {
 
   return (
     <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--cipher-border)] bg-[var(--cipher-bg)]">
-      {/* Background gradients */}
       <div className="pointer-events-none absolute inset-0 z-0">
         <div
           className="absolute inset-0"
@@ -286,7 +351,6 @@ export function LiveThreatMap() {
       </div>
       <div className="cyber-grid-sm pointer-events-none absolute inset-0 z-0 opacity-30" />
 
-      {/* Header */}
       <div className="absolute left-0 right-0 top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-[var(--cipher-cyan)]" />
@@ -310,13 +374,16 @@ export function LiveThreatMap() {
             onClick={() => setPaused((p) => !p)}
             className="flex items-center gap-1 rounded border border-[var(--cipher-border)] bg-white/5 px-2 py-1 text-[var(--cipher-muted)] transition-colors hover:text-white"
           >
-            {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+            {paused ? (
+              <Play className="h-3 w-3" />
+            ) : (
+              <Pause className="h-3 w-3" />
+            )}
             {paused ? "Resume" : "Pause"}
           </button>
         </div>
       </div>
 
-      {/* Real world map (topojson + d3-geo) */}
       <div className="absolute inset-0 z-10">
         <RealWorldMap
           cities={mapCities}
@@ -337,11 +404,9 @@ export function LiveThreatMap() {
         />
       </div>
 
-      {/* Selected attack detail panel — desktop: floating card, mobile: bottom sheet */}
       <AnimatePresence>
         {selected && (
           <>
-            {/* Mobile backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -358,7 +423,6 @@ export function LiveThreatMap() {
               className="absolute bottom-14 left-2 right-2 z-30 max-h-[38%] overflow-y-auto rounded-2xl border bg-[var(--cipher-surface)]/98 backdrop-blur-2xl scroll-cipher md:bottom-16 md:left-5 md:max-h-none md:overflow-visible md:w-96"
               style={{ borderColor: `${TYPE_COLOR[selected.type]}55` }}
             >
-              {/* Severity strip — left accent bar */}
               <div
                 className="absolute left-0 top-0 h-full w-1"
                 style={{
@@ -367,7 +431,6 @@ export function LiveThreatMap() {
                 }}
               />
 
-              {/* Header */}
               <div
                 className="flex items-center justify-between px-4 py-3.5"
                 style={{
@@ -383,10 +446,15 @@ export function LiveThreatMap() {
                       borderColor: `${TYPE_COLOR[selected.type]}40`,
                     }}
                   >
-                    <Crosshair className="h-4 w-4" style={{ color: TYPE_COLOR[selected.type] }} />
+                    <Crosshair
+                      className="h-4 w-4"
+                      style={{ color: TYPE_COLOR[selected.type] }}
+                    />
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-white">{selected.type}</div>
+                    <div className="text-sm font-bold text-white">
+                      {selected.type}
+                    </div>
                     <div className="font-mono text-[8px] uppercase tracking-wider text-[var(--cipher-muted)]">
                       attack vector detected
                     </div>
@@ -413,9 +481,7 @@ export function LiveThreatMap() {
                 </div>
               </div>
 
-              {/* Body */}
               <div className="space-y-3 p-4">
-                {/* Source → Target */}
                 <div className="flex items-stretch gap-2">
                   <div className="flex-1 rounded-lg border border-[var(--cipher-border)] bg-black/30 p-2.5">
                     <div className="mb-1 flex items-center gap-1 font-mono text-[8px] uppercase tracking-wider text-[var(--cipher-muted)]">
@@ -431,7 +497,6 @@ export function LiveThreatMap() {
                     </div>
                   </div>
 
-                  {/* Connection arrow */}
                   <div className="flex items-center justify-center">
                     <div
                       className="flex h-7 w-7 items-center justify-center rounded-full border"
@@ -465,7 +530,6 @@ export function LiveThreatMap() {
                   </div>
                 </div>
 
-                {/* Port + Service */}
                 <div className="flex items-center justify-between rounded-lg border border-[var(--cipher-border)] bg-black/30 px-3 py-2.5">
                   <div className="flex items-center gap-2">
                     <Server className="h-3.5 w-3.5 text-[var(--cipher-cyan)]" />
@@ -474,12 +538,16 @@ export function LiveThreatMap() {
                     </span>
                   </div>
                   <span className="font-mono text-xs text-white">
-                    {selected.port}<span className="text-[var(--cipher-muted)]">/tcp</span> ·{" "}
-                    <span className="font-semibold text-[var(--cipher-cyan)]">{selected.service}</span>
+                    {selected.port}
+                    <span className="text-[var(--cipher-muted)]">
+                      /tcp
+                    </span> ·{" "}
+                    <span className="font-semibold text-[var(--cipher-cyan)]">
+                      {selected.service}
+                    </span>
                   </span>
                 </div>
 
-                {/* Payload */}
                 <div className="rounded-lg border border-[var(--cipher-border)] bg-black/40 p-3">
                   <div className="mb-1.5 flex items-center justify-between">
                     <div className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--cipher-muted)]">
@@ -501,11 +569,11 @@ export function LiveThreatMap() {
                   </code>
                 </div>
 
-                {/* Footer */}
                 <div className="flex items-center justify-between border-t border-[var(--cipher-border)] pt-2.5 font-mono text-[9px] uppercase tracking-wider text-[var(--cipher-muted)]">
                   <span>Detected</span>
                   <span className="tabular-nums text-white">
-                    {selected.timestamp} <span className="text-[var(--cipher-violet)]">UTC</span>
+                    {selected.timestamp}{" "}
+                    <span className="text-[var(--cipher-violet)]">UTC</span>
                   </span>
                 </div>
               </div>
@@ -514,25 +582,26 @@ export function LiveThreatMap() {
         )}
       </AnimatePresence>
 
-      {/* Legend + active vector count */}
       <div className="absolute bottom-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cipher-border)] bg-[var(--cipher-surface)]/80 px-5 py-3 backdrop-blur-xl">
         <div className="flex flex-wrap gap-2">
-          {Object.entries(TYPE_COLOR).slice(0, 8).map(([type, color]) => (
-            <button
-              key={type}
-              onClick={() => {
-                const found = attacks.find((a) => a.type === type);
-                if (found) setSelected(found);
-              }}
-              className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--cipher-muted)] transition-colors hover:text-white"
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ background: color, boxShadow: `0 0 4px ${color}` }}
-              />
-              {type}
-            </button>
-          ))}
+          {Object.entries(TYPE_COLOR)
+            .slice(0, 8)
+            .map(([type, color]) => (
+              <button
+                key={type}
+                onClick={() => {
+                  const found = attacks.find((a) => a.type === type);
+                  if (found) setSelected(found);
+                }}
+                className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-[var(--cipher-muted)] transition-colors hover:text-white"
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ background: color, boxShadow: `0 0 4px ${color}` }}
+                />
+                {type}
+              </button>
+            ))}
         </div>
         <div className="hidden items-center gap-2 font-mono text-[9px] uppercase tracking-wider text-[var(--cipher-muted)] md:flex">
           <Activity className="h-3 w-3 text-amber-400" />

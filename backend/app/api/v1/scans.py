@@ -1,4 +1,5 @@
 """Scan lifecycle: create, list, get, get-by-id, background-run."""
+
 from __future__ import annotations
 
 import uuid
@@ -42,20 +43,20 @@ async def create_scan(
         detail={"tool": payload.tool, "target": payload.target},
         summary=f"Scan queued: {payload.tool} -> {payload.target}",
     )
-        db.commit()
+    await db.commit()
+    await db.refresh(scan)
     background.add_task(_run_scan, scan_id=scan.id, validated=validated)
     return ScanOut.model_validate(scan)
 
 
 async def _run_scan(scan_id: uuid.UUID, validated) -> None:
     """Background task: open a fresh session and execute the scan."""
-    async with SessionLocal() as session:
-        async with session.begin():
-            scan = await session.get(Scan, scan_id)
-            if scan is None:
-                return
-            service = ScanService(session)
-            await service.execute(scan, validated)
+    async with SessionLocal() as session, session.begin():
+        scan = await session.get(Scan, scan_id)
+        if scan is None:
+            return
+        service = ScanService(session)
+        await service.execute(scan, validated)
 
 
 @router.get("", response_model=Page[ScanOut])

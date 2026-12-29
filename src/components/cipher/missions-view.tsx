@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clock,
@@ -10,6 +10,8 @@ import {
   Plus,
   Radar,
 } from "lucide-react";
+import { apiRequest, fetchMissions, type PageResponse } from "@/lib/api-client";
+import type { MissionContract } from "@/types/contracts";
 
 interface MissionItem {
   id: string;
@@ -19,6 +21,8 @@ interface MissionItem {
   progress: number;
   cadence: string;
 }
+
+const STORAGE_KEY = "cipher_missions_v1";
 
 const INITIAL_MISSIONS: MissionItem[] = [
   {
@@ -47,45 +51,147 @@ const INITIAL_MISSIONS: MissionItem[] = [
   },
 ];
 
+function mapContract(m: MissionContract): MissionItem {
+  const status: MissionItem["status"] =
+    m.status === "active"
+      ? "active"
+      : m.status === "completed" || m.status === "archived"
+        ? "completed"
+        : "scheduled";
+  return {
+    id: m.id,
+    title: m.title,
+    scope: m.objective || m.targets.join(", ") || "Mission scope",
+    status,
+    progress: status === "completed" ? 100 : status === "active" ? 50 : 0,
+    cadence: "Backend Synced",
+  };
+}
+
+function readStoredMissions(): MissionItem[] {
+  if (typeof window === "undefined") return INITIAL_MISSIONS;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return INITIAL_MISSIONS;
+    const parsed = JSON.parse(raw) as MissionItem[];
+    return Array.isArray(parsed) && parsed.length > 0
+      ? parsed
+      : INITIAL_MISSIONS;
+  } catch {
+    return INITIAL_MISSIONS;
+  }
+}
+
+function writeStoredMissions(next: MissionItem[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export function MissionsView() {
   const [missions, setMissions] = useState<MissionItem[]>(INITIAL_MISSIONS);
   const [filter, setFilter] = useState<"all" | MissionItem["status"]>("all");
   const [newTitle, setNewTitle] = useState("");
+
+  const persistLocal = (next: MissionItem[]) => {
+    setMissions(next);
+    writeStoredMissions(next);
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    fetchMissions(undefined, {
+      items: [],
+      total: 0,
+    } satisfies PageResponse<MissionContract>).then((res) => {
+      if (!active) return;
+      if (res.source === "live" && res.data.items.length > 0) {
+        const mapped = res.data.items.map(mapContract);
+        writeStoredMissions(mapped);
+        setMissions(mapped);
+        return;
+      }
+      const cached = readStoredMissions();
+      setMissions(cached);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     if (filter === "all") return missions;
     return missions.filter((m) => m.status === filter);
   }, [missions, filter]);
 
-  const toggleMission = (id: string) => {
-    setMissions((prev) =>
-      prev.map((m) => {
-        if (m.id !== id) return m;
-        if (m.status === "active") return { ...m, status: "scheduled" };
-        if (m.status === "scheduled") {
-          return { ...m, status: "active", progress: Math.max(m.progress, 15) };
-        }
-        return m;
-      }),
+  const toggleMission = async (id: string) => {
+    const current = missions.find((m) => m.id === id);
+    if (!current || current.status === "completed") return;
+
+    const nextStatus: MissionItem["status"] =
+      current.status === "active" ? "scheduled" : "active";
+    const next = missions.map((m) =>
+      m.id === id
+        ? {
+            ...m,
+            status: nextStatus,
+            progress:
+              nextStatus === "active" ? Math.max(m.progress, 15) : m.progress,
+          }
+        : m,
     );
+    persistLocal(next);
+
+    await apiRequest(`/missions/${encodeURIComponent(id)}`, null, {
+      method: "PATCH",
+      body: { status: nextStatus === "active" ? "active" : "draft" },
+    });
   };
 
-  const addMission = (e: React.FormEvent) => {
+  const addMission = async (e: React.FormEvent) => {
     e.preventDefault();
     const title = newTitle.trim();
     if (!title) return;
-    setMissions((prev) => [
-      {
-        id: `MSN-${Math.floor(200 + Math.random() * 799)}`,
-        title,
-        scope: "Custom SOC monitoring campaign",
-        status: "scheduled",
-        progress: 0,
-        cadence: "Manual / On-Demand",
-      },
-      ...prev,
-    ]);
+
+    const draft: MissionItem = {
+      id: `MSN-${Math.floor(200 + Math.random() * 799)}`,
+      title,
+      scope: "Custom SOC monitoring campaign",
+      status: "scheduled",
+      progress: 0,
+      cadence: "Manual / On-Demand",
+    };
+
+    const next = [draft, ...missions];
+    persistLocal(next);
     setNewTitle("");
+
+    const created = await apiRequest<MissionContract | null>(
+      "/missions",
+      null,
+      {
+        method: "POST",
+        body: {
+          title,
+          objective: draft.scope,
+          targets: [],
+          status: "draft",
+        },
+      },
+    );
+    if (created.source === "live" && created.data?.id) {
+      const synced = next.map((m) =>
+        m.id === draft.id
+          ? { ...m, id: created.data!.id, cadence: "Backend Synced" }
+          : m,
+      );
+      persistLocal(synced);
+    }
   };
 
   return (
@@ -123,7 +229,6 @@ export function MissionsView() {
         </div>
       </div>
 
-      {/* Quick Create */}
       <form
         onSubmit={addMission}
         className="soc-panel flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#080e17]/80 p-3 backdrop-blur-xl"
@@ -144,7 +249,6 @@ export function MissionsView() {
         </button>
       </form>
 
-      {/* Mission Cards */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((mission) => (
           <section
@@ -193,7 +297,7 @@ export function MissionsView() {
               {mission.status !== "completed" && (
                 <button
                   type="button"
-                  onClick={() => toggleMission(mission.id)}
+                  onClick={() => void toggleMission(mission.id)}
                   className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-400/35 hover:text-white"
                 >
                   {mission.status === "active" ? (

@@ -2,87 +2,68 @@
 
 import * as React from "react";
 
-export type ToastActionElement = React.ReactElement;
+const TOAST_LIMIT = 3;
+const TOAST_REMOVE_DELAY = 4000;
 
-export interface ToastProps {
-  id?: string;
-  title?: React.ReactNode;
-  description?: React.ReactNode;
-  action?: ToastActionElement;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  variant?: "default" | "destructive";
-}
-
-const TOAST_LIMIT = 1;
-const TOAST_REMOVE_DELAY = 1000000;
-
-type ToasterToast = ToastProps & {
+export interface ToastItem {
   id: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  action?: ToastActionElement;
-};
-
-const listeners: Array<(state: { toasts: ToasterToast[] }) => void> = [];
-let memoryState: { toasts: ToasterToast[] } = { toasts: [] };
-let count = 0;
-
-function genId() {
-  count = (count + 1) % Number.MAX_SAFE_INTEGER;
-  return count.toString();
+  variant?: "default" | "destructive";
+  open?: boolean;
 }
 
-function emitChange() {
+type Listener = (toasts: ToastItem[]) => void;
+
+let memoryToasts: ToastItem[] = [];
+const listeners = new Set<Listener>();
+const timeouts = new Map<string, ReturnType<typeof setTimeout>>();
+
+function emit() {
   for (const listener of listeners) {
-    listener(memoryState);
+    listener(memoryToasts);
   }
 }
 
-export function toast(props: Omit<ToasterToast, "id">) {
-  const id = genId();
-  memoryState = {
-    toasts: [{ ...props, id, open: true }, ...memoryState.toasts].slice(0, TOAST_LIMIT),
-  };
-  emitChange();
+export function dismissToast(id: string) {
+  memoryToasts = memoryToasts.map((t) =>
+    t.id === id ? { ...t, open: false } : t,
+  );
+  emit();
+
+  if (timeouts.has(id)) return;
+  const timer = setTimeout(() => {
+    timeouts.delete(id);
+    memoryToasts = memoryToasts.filter((t) => t.id !== id);
+    emit();
+  }, TOAST_REMOVE_DELAY);
+  timeouts.set(id, timer);
+}
+
+export function toast(input: Omit<ToastItem, "id" | "open">) {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const next: ToastItem = { ...input, id, open: true };
+  memoryToasts = [next, ...memoryToasts].slice(0, TOAST_LIMIT);
+  emit();
   return {
     id,
-    dismiss: () => {
-      memoryState = {
-        toasts: memoryState.toasts.map((t) => (t.id === id ? { ...t, open: false } : t)),
-      };
-      emitChange();
-    },
-    update: (next: ToasterToast) => {
-      memoryState = {
-        toasts: memoryState.toasts.map((t) => (t.id === id ? { ...t, ...next, id } : t)),
-      };
-      emitChange();
-    },
+    dismiss: () => dismissToast(id),
   };
 }
 
 export function useToast() {
-  const [state, setState] = React.useState(memoryState);
+  const [toasts, setToasts] = React.useState<ToastItem[]>(memoryToasts);
 
   React.useEffect(() => {
-    listeners.push(setState);
+    listeners.add(setToasts);
     return () => {
-      const index = listeners.indexOf(setState);
-      if (index > -1) listeners.splice(index, 1);
+      listeners.delete(setToasts);
     };
   }, []);
 
   return {
-    ...state,
+    toasts,
     toast,
-    dismiss: (toastId?: string) => {
-      memoryState = {
-        toasts: toastId
-          ? memoryState.toasts.filter((t) => t.id !== toastId)
-          : [],
-      };
-      emitChange();
-    },
+    dismiss: dismissToast,
   };
 }

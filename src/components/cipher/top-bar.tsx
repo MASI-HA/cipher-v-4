@@ -17,13 +17,12 @@ const VIEW_TITLES: Record<string, string> = {
 
 export function CipherTopBar() {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const { view, mode, searchQuery, setSearchQuery } = useCipherStore() as {
+  const { view, searchQuery, setSearchQuery } = useCipherStore() as {
     view: string;
-    mode?: string;
     searchQuery?: string;
     setSearchQuery?: (q: string) => void;
   };
-  const telemetry = useDashboardTelemetry() as {
+  const telemetry = useDashboardTelemetry() as unknown as {
     cpu?: number | string;
     net?: string;
     clock?: string;
@@ -42,7 +41,6 @@ export function CipherTopBar() {
   }, []);
 
   const title = VIEW_TITLES[view] ?? "Command Center";
-  const domainTag = (mode || "OSINT").toUpperCase();
   const cpuText =
     telemetry?.cpu !== undefined
       ? `${String(telemetry.cpu).replace("%", "")}%`
@@ -55,7 +53,6 @@ export function CipherTopBar() {
     <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080d14]/85 px-3.5 py-2 backdrop-blur-xl">
       {/* Left: Active Context */}
       <div className="flex items-center gap-2.5 font-sans">
-
         <span className="text-sm font-semibold tracking-tight text-white">
           {title}
         </span>
