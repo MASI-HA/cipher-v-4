@@ -2,378 +2,288 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Check,
   ChevronDown,
   ChevronUp,
   Copy,
-  Check,
   FileText,
-  Radar,
   RefreshCw,
   Search,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 
-interface ReportModule {
+interface ModuleFinding {
   id: string;
-  title: string;
-  durationMs: number;
-  findings: number;
+  module: "WHOIS" | "DNS RECORDS" | "SSL / TLS" | "HTTP HEADERS";
+  runtimeMs: number;
+  findingsCount: number;
   status: "OK" | "WARN";
-  preview: string;
+  summary: string;
   details: string[];
 }
 
-const BASE_MODULES: ReportModule[] = [
+const SAMPLE_FINDINGS: ModuleFinding[] = [
   {
     id: "whois",
-    title: "WHOIS",
-    durationMs: 2076,
-    findings: 7,
+    module: "WHOIS",
+    runtimeMs: 287,
+    findingsCount: 7,
     status: "OK",
-    preview:
+    summary:
       "Domain: target-corp.com · Registrar: GoDaddy.com, LLC · Created: 2014-03-12",
     details: [
-      "Expires: 2027-03-12",
-      "DNSSEC: unsigned",
-      "Name servers: ns1.edge-dns.net, ns2.edge-dns.net",
+      "Name servers: ns1.target-corp.com, ns2.target-corp.com",
+      "DNSSEC: unsigned (potential spoofing surface)",
+      "Expiration window: > 180 days remaining",
     ],
   },
   {
     id: "dns",
-    title: "DNS RECORDS",
-    durationMs: 916,
-    findings: 7,
+    module: "DNS RECORDS",
+    runtimeMs: 184,
+    findingsCount: 7,
     status: "OK",
-    preview:
+    summary:
       "[A] target-corp.com -> 203.0.113.42 · [MX] 10 mail.target-corp.com",
     details: [
-      "[AAAA] 2001:db8:220:1:248:1893:25c8:1946",
-      "[TXT] v=spf1 include:_spf.target-corp.com ~all",
-      '[CAA] 0 issue "letsencrypt.org"',
+      "SPF record present; DMARC policy set to p=quarantine",
+      "CAA restricts issuance to DigiCert & Let's Encrypt",
+      "Wildcard TXT verification record detected",
     ],
   },
   {
-    id: "subdomains",
-    title: "SUBDOMAINS",
-    durationMs: 3650,
-    findings: 2,
-    status: "OK",
-    preview:
-      "Found 14 subdomains via crt.sh: www.target-corp.com, api.target-corp.com",
-    details: [
-      "mail.target-corp.com (MX active)",
-      "dev.target-corp.com (TLS 1.3)",
-      "admin.target-corp.com (restricted)",
-    ],
-  },
-  {
-    id: "ssl",
-    title: "SSL/TLS",
-    durationMs: 1875,
-    findings: 0,
-    status: "OK",
-    preview:
-      "Host: target-corp.com · Protocol: TLSv1.3 · Issuer: Let's Encrypt R3",
-    details: [
-      "Cipher: TLS_AES_128_GCM_SHA256",
-      "OCSP stapling: enabled",
-      "HSTS max-age: 31536000; includeSubDomains",
-    ],
+    id: "tls",
+    module: "SSL / TLS",
+    runtimeMs: 142,
+    findingsCount: 4,
+    status: "WARN",
+    summary:
+      "TLS 1.3 enabled · Legacy TLS 1.1 handshake rejected · SAN matched",
+    details: ["Cipher suite: TLS_AES_256_GCM_SHA384", "OCSP stapling active"],
   },
   {
     id: "headers",
-    title: "HTTP HEADERS",
-    durationMs: 1824,
-    findings: 7,
-    status: "OK",
-    preview:
-      "URL: https://target-corp.com · Status: 200 OK · Server: nginx/1.24.0",
-    details: [
-      "X-Content-Type-Options: nosniff",
-      "X-Frame-Options: SAMEORIGIN",
-      "Referrer-Policy: strict-origin-when-cross-origin",
-    ],
-  },
-  {
-    id: "ports",
-    title: "PORT SCAN",
-    durationMs: 4040,
-    findings: 1,
-    status: "OK",
-    preview:
-      "22/tcp open ssh (OpenSSH 8.9p1) · 80/tcp open http (nginx 1.24.0)",
-    details: [
-      "443/tcp open https",
-      "8443/tcp filtered",
-      "No exposed database ports detected",
-    ],
-  },
-  {
-    id: "tech",
-    title: "TECH FINGERPRINT",
-    durationMs: 2112,
-    findings: 6,
-    status: "OK",
-    preview: "Edge CDN · React/Next.js frontend · WAF policy active",
-    details: ["Compression: Brotli", "HTTP/2 & HTTP/3 negotiation enabled"],
-  },
-  {
-    id: "cve",
-    title: "CVE MATCH",
-    durationMs: 2277,
-    findings: 1,
+    module: "HTTP HEADERS",
+    runtimeMs: 96,
+    findingsCount: 5,
     status: "WARN",
-    preview: "1 advisory correlation flagged for edge build review",
+    summary: "HSTS active · Missing Permissions-Policy on /api/v2 endpoints",
     details: [
-      "Severity: CRITICAL (requires patch verification)",
-      "Recommended action: verify container base image digest",
+      "X-Frame-Options: SAMEORIGIN",
+      "Content-Security-Policy: strict-dynamic configured",
     ],
   },
 ];
 
 export function ReportsView() {
   const [target, setTarget] = useState("target-corp.com");
-  const [activeTarget, setActiveTarget] = useState("target-corp.com");
-  const [filter, setFilter] = useState("");
-  const [generating, setGenerating] = useState(false);
+  const [query, setQuery] = useState("");
+  const [running, setRunning] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return SAMPLE_FINDINGS;
+    return SAMPLE_FINDINGS.filter(
+      (f) =>
+        f.module.toLowerCase().includes(q) ||
+        f.summary.toLowerCase().includes(q) ||
+        f.details.some((d) => d.toLowerCase().includes(q)),
+    );
+  }, [query]);
+
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = target.trim() || "target-corp.com";
-    setGenerating(true);
-    window.setTimeout(() => {
-      setActiveTarget(clean);
-      setGenerating(false);
-    }, 600);
+    setRunning(true);
+    window.setTimeout(() => setRunning(false), 650);
   };
 
-  const modules = useMemo(() => {
-    const q = filter.trim().toLowerCase();
-    return BASE_MODULES.filter(
-      (m) =>
-        !q ||
-        m.title.toLowerCase().includes(q) ||
-        m.preview.toLowerCase().includes(q),
-    );
-  }, [filter]);
-
-  const totalFindings = useMemo(
-    () => BASE_MODULES.reduce((acc, m) => acc + m.findings, 0),
-    [],
-  );
-
-  const riskScore = useMemo(() => {
-    const seed = activeTarget
-      .split("")
-      .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-    return 78 + (seed % 20);
-  }, [activeTarget]);
-
-  const toggleExpand = (id: string) => {
-    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const handleCopy = async (mod: ReportModule) => {
-    const text = `${mod.title} (${activeTarget})\n${mod.preview}\n${mod.details.join("\n")}`;
+  const handleCopy = async (item: ModuleFinding) => {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(mod.id);
-      window.setTimeout(() => setCopiedId(null), 1400);
+      await navigator.clipboard.writeText(`${item.module}: ${item.summary}`);
+      setCopiedId(item.id);
+      window.setTimeout(() => setCopiedId(null), 1300);
     } catch {
-      // ignore clipboard restrictions
+      // ignore clipboard errors
     }
   };
 
   return (
     <div className="space-y-4 pb-8 font-sans text-slate-100">
-      {/* Hero Generator Panel */}
-      <section className="soc-panel px-5 py-7 text-center">
+      {/* Hero & Scan Bar */}
+      <section className="soc-panel px-6 py-7 text-center">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
-          <Sparkles className="h-3 w-3" />
+          <FileText className="h-3 w-3" />
           Intel Reports
         </div>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-          Deep Target <span className="text-cyan-300">Analysis</span>
+          Deep Target Analysis
         </h1>
-        <p className="mt-1.5 text-sm text-slate-400">
+        <p className="mx-auto mt-1.5 max-w-xl text-sm text-slate-400">
           Run 10 OSINT modules in parallel and assemble a unified intelligence
           report.
         </p>
 
         <form
           onSubmit={handleGenerate}
-          className="mx-auto mt-5 flex max-w-2xl flex-col gap-2.5 sm:flex-row"
+          className="mx-auto mt-6 flex max-w-2xl flex-col gap-2.5 sm:flex-row"
         >
-          <label className="relative flex flex-1 items-center">
-            <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               placeholder="target-corp.com"
-              className="h-11 w-full rounded-xl border border-white/12 bg-[#0b1117] pl-10 pr-4 font-mono text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+              className="h-11 w-full rounded-xl border border-white/12 bg-[#060a10] pl-10 pr-4 font-mono text-sm text-white outline-none transition focus:border-cyan-400/50"
             />
-          </label>
+          </div>
           <button
             type="submit"
-            disabled={generating}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200 disabled:opacity-60"
+            disabled={running}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-100 disabled:opacity-60"
           >
-            <RefreshCw
-              className={`h-4 w-4 ${generating ? "animate-spin" : ""}`}
-            />
-            {generating ? "Running..." : "Generate"}
+            <RefreshCw className={`h-4 w-4 ${running ? "animate-spin" : ""}`} />
+            {running ? "Scanning..." : "Generate"}
           </button>
         </form>
       </section>
 
-      {/* Target Profile Summary */}
-      <section className="soc-panel flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-center">
+      {/* Target Profile & Risk Score */}
+      <section className="soc-panel flex flex-col justify-between gap-4 px-6 py-5 lg:flex-row lg:items-center">
         <div>
           <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
             Target Profile
           </div>
-          <h2 className="mt-1 font-mono text-2xl font-semibold text-white sm:text-3xl">
-            {activeTarget}
-          </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <Radar className="h-3.5 w-3.5 text-cyan-300" />
-              2.4s runtime
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-emerald-300" />
-              10/10 modules OK
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldAlert className="h-3.5 w-3.5 text-rose-300" />
-              {totalFindings} findings
-            </span>
+          <div className="mt-1 font-mono text-2xl font-semibold text-white">
+            {target || "target-corp.com"}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-xs text-slate-400">
+            <span className="text-emerald-300">2.4s runtime</span>
+            <span>10/10 modules OK</span>
+            <span className="text-amber-300">31 findings</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-6">
-          <div className="text-right">
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+        <div className="flex items-center gap-6 rounded-xl border border-rose-400/25 bg-rose-500/[0.06] px-5 py-3.5">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
               Risk Score
             </div>
-            <div className="font-mono text-4xl font-bold tabular-nums text-rose-400">
-              {riskScore}
+            <div className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-rose-300">
+              91
               <span className="text-base font-normal text-slate-400">/100</span>
             </div>
           </div>
-          <div className="border-l border-white/10 pl-5">
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+          <div className="h-10 w-px bg-white/10" />
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
               Threat Level
             </div>
-            <div className="mt-1 font-mono text-lg font-bold tracking-wider text-rose-400">
-              {riskScore >= 85 ? "CRITICAL" : "HIGH"}
+            <div className="mt-1 inline-flex items-center gap-1.5 font-mono text-sm font-semibold text-rose-300">
+              <ShieldAlert className="h-4 w-4" />
+              CRITICAL
             </div>
           </div>
         </div>
       </section>
 
-      {/* Module Filter Bar */}
-      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="text-xs font-medium text-slate-300">
-          Module Findings ({modules.length})
+      {/* Module Findings */}
+      <section className="soc-panel overflow-hidden">
+        <div className="flex flex-col justify-between gap-3 border-b border-white/[0.08] px-5 py-3.5 sm:flex-row sm:items-center">
+          <div className="text-sm font-semibold text-white">
+            Module Findings ({filtered.length})
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter WHOIS, DNS, SSL..."
+              className="h-8 w-full rounded-lg border border-white/10 bg-[#060a10] pl-8 pr-3 font-mono text-xs text-slate-200 outline-none focus:border-cyan-400/40"
+            />
+          </div>
         </div>
-        <label className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
-          <input
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter WHOIS, DNS, SSL..."
-            className="h-8 w-56 rounded-lg border border-white/10 bg-[#0b1117] pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
-          />
-        </label>
-      </div>
 
-      {/* 2-Column Module Cards */}
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-        {modules.map((mod) => {
-          const isOpen = Boolean(expanded[mod.id]);
-          const isCopied = copiedId === mod.id;
-          return (
-            <article key={mod.id} className="soc-panel p-4">
-              <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  <h3 className="font-mono text-xs font-semibold tracking-wider text-white">
-                    {mod.title}
-                  </h3>
+        <div className="grid gap-3 p-4 md:grid-cols-2">
+          {filtered.map((item) => {
+            const isOpen = !!expanded[item.id];
+            return (
+              <article
+                key={item.id}
+                className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#070b11]/85 p-4"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                      <span className="font-mono text-xs font-semibold text-white">
+                        {item.module}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 font-mono text-[10px]">
+                      <span className="text-slate-400">{item.runtimeMs}ms</span>
+                      <span className="rounded border border-rose-400/30 bg-rose-500/15 px-1.5 py-0.5 text-rose-200">
+                        {item.findingsCount} findings
+                      </span>
+                      <span
+                        className={`rounded border px-1.5 py-0.5 ${
+                          item.status === "OK"
+                            ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-200"
+                            : "border-amber-400/30 bg-amber-500/15 text-amber-200"
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="mt-3 font-mono text-xs text-slate-300">
+                    {item.summary}
+                  </p>
+
+                  {isOpen && (
+                    <ul className="mt-3 space-y-1.5 border-t border-white/[0.06] pt-2.5 font-mono text-[11px] text-slate-400">
+                      {item.details.map((d) => (
+                        <li key={d}>· {d}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-2 font-mono text-[10px]">
-                  <span className="text-slate-400 tabular-nums">
-                    {mod.durationMs}ms
-                  </span>
-                  <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300 tabular-nums">
-                    {mod.findings} findings
-                  </span>
-                  <span
-                    className={`rounded px-1.5 py-0.5 ${
-                      mod.status === "OK"
-                        ? "bg-emerald-500/15 text-emerald-300"
-                        : "bg-amber-500/15 text-amber-300"
-                    }`}
+                <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-xs text-slate-400">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpanded((prev) => ({ ...prev, [item.id]: !isOpen }))
+                    }
+                    className="inline-flex items-center gap-1 hover:text-white"
                   >
-                    {mod.status}
-                  </span>
+                    {isOpen ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                    {isOpen ? "Collapse" : "Expand"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(item)}
+                    className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200"
+                  >
+                    {copiedId === item.id ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedId === item.id ? "Copied" : "Copy"}
+                  </button>
                 </div>
-              </div>
-
-              <p className="mt-3 text-xs leading-relaxed text-slate-300">
-                {mod.preview}
-              </p>
-
-              {isOpen && (
-                <ul className="mt-3 space-y-1.5 rounded-lg border border-white/[0.06] bg-[#070c11] p-3 font-mono text-[11px] text-slate-300">
-                  {mod.details.map((line) => (
-                    <li key={line}>• {line}</li>
-                  ))}
-                </ul>
-              )}
-
-              <div className="mt-3.5 flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  onClick={() => toggleExpand(mod.id)}
-                  className="inline-flex items-center gap-1 text-slate-400 transition hover:text-cyan-300"
-                >
-                  {isOpen ? (
-                    <>
-                      <ChevronUp className="h-3.5 w-3.5" /> Collapse
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="h-3.5 w-3.5" /> Expand
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleCopy(mod)}
-                  className="inline-flex items-center gap-1 text-slate-400 transition hover:text-white"
-                >
-                  {isCopied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-emerald-400" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" /> Copy
-                    </>
-                  )}
-                </button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
