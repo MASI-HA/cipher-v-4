@@ -5,8 +5,6 @@ import {
   Search,
   Pin,
   ExternalLink,
-  Zap,
-  Play,
   Bookmark,
   Shield,
   Key,
@@ -200,7 +198,7 @@ export function ArsenalView() {
         tool.tag.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesPinned && matchesCategory && matchesSearch;
     });
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, searchQuery, pinnedIds, pinnedOnly]);
 
   return (
     <div className="space-y-4 pb-8 font-sans text-slate-100">
