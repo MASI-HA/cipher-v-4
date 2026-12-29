@@ -13,13 +13,15 @@ import {
   Wifi,
 } from "lucide-react";
 import { useDeviceSpecs } from "@/lib/use-device-specs";
+import { useCipherStore } from "@/lib/cipher-store";
 
 type BootSequenceProps = {
   onComplete?: () => void;
   onEnter?: () => void;
+  onFinish?: () => void;
 };
 
-export function BootSequence({ onComplete, onEnter }: BootSequenceProps) {
+export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProps) {
   const { specs, battery, fingerprint, ready } = useDeviceSpecs();
   const [copied, setCopied] = useState(false);
   const [clock, setClock] = useState("");
@@ -39,7 +41,25 @@ export function BootSequence({ onComplete, onEnter }: BootSequenceProps) {
   }, []);
 
   const handleEnter = () => {
-    (onComplete ?? onEnter)?.();
+    const store = useCipherStore.getState();
+
+    // Match page.tsx contract: LandingView requires bootDone === true && view === "landing"
+    if (typeof store.setBootDone === "function") {
+      store.setBootDone(true);
+    }
+    if (typeof store.exitToLanding === "function") {
+      store.exitToLanding();
+    } else if (typeof store.setView === "function") {
+      store.setView("landing");
+    }
+
+    if (onComplete) {
+      onComplete();
+    } else if (onEnter) {
+      onEnter();
+    } else if (onFinish) {
+      onFinish();
+    }
   };
 
   const handleCopy = async () => {

@@ -404,8 +404,11 @@ export function LandingView() {
         {/* 4. THREAT THEATER */}
         <SpotlightCard className="p-5 sm:p-7">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950/80 lg:col-span-7">
-              <LiveThreatMap />
+            <div className="relative min-h-[340px] overflow-hidden rounded-2xl border border-white/10 bg-slate-950/85 sm:min-h-[380px] lg:col-span-7">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(34,211,238,0.12),transparent_65%)]" />
+              <div className="relative h-full min-h-[340px] w-full sm:min-h-[380px] [&>div]:h-full [&>div]:min-h-[340px] sm:[&>div]:min-h-[380px]">
+                <LiveThreatMap />
+              </div>
             </div>
 
             <div className="space-y-5 lg:col-span-5">
