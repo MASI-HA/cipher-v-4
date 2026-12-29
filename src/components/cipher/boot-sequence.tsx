@@ -43,14 +43,12 @@ export function BootSequence({ onComplete, onEnter, onFinish }: BootSequenceProp
   const handleEnter = () => {
     const store = useCipherStore.getState();
 
-    // Match page.tsx contract: LandingView requires bootDone === true && view === "landing"
+    // Landing/Probe removed: transition straight into the SOC shell
     if (typeof store.setBootDone === "function") {
       store.setBootDone(true);
     }
-    if (typeof store.exitToLanding === "function") {
-      store.exitToLanding();
-    } else if (typeof store.setView === "function") {
-      store.setView("landing");
+    if (typeof store.setView === "function") {
+      store.setView("dashboard");
     }
 
     if (onComplete) {
