@@ -39,7 +39,6 @@ const SECONDARY: NavItem[] = [
   { id: "network3d", label: "Network 3D", icon: Boxes },
   { id: "reports", label: "Reports", icon: FileText },
   { id: "history", label: "History", icon: History },
-  { id: "settings", label: "Settings", icon: Settings },
 ];
 
 export function MobileNav() {

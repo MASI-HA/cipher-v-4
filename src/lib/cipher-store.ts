@@ -10,7 +10,6 @@ export type CipherView =
   | "workspace"
   | "reports"
   | "history"
-  | "settings"
   | "threatmap"
   | "network3d";
 

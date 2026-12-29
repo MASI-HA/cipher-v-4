@@ -33,7 +33,6 @@ const NAV: NavItem[] = [
   { id: "network3d", label: "Network 3D", icon: Boxes, hotkey: "5" },
   { id: "reports", label: "Reports", icon: FileText, hotkey: "6" },
   { id: "history", label: "History", icon: History, hotkey: "7" },
-  { id: "settings", label: "Settings", icon: Settings, hotkey: "8" },
 ];
 
 export function CipherSidebar() {

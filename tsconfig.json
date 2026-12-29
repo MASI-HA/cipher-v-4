@@ -37,7 +37,8 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
-    "_archive_backups"
+    "_archive_backups",
+    "cipher-v4-archive",
+    "node_modules"
   ]
 }

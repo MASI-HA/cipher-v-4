@@ -11,7 +11,6 @@ const VIEW_LABELS: Record<string, string> = {
   workspace: "Investigation Workspace",
   reports: "Intel Reports",
   history: "Scan History",
-  settings: "Platform Settings",
   threatmap: "Live Threat Map",
   network3d: "3D Network Graph",
 };

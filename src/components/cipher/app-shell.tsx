@@ -29,9 +29,6 @@ const ReportsView = lazy(() =>
 const HistoryView = lazy(() =>
   import("./history-view").then((m) => ({ default: m.HistoryView }))
 );
-const SettingsView = lazy(() =>
-  import("./settings-view").then((m) => ({ default: m.SettingsView }))
-);
 const ThreatMapView = lazy(() =>
   import("./threat-map-view").then((m) => ({ default: m.ThreatMapView }))
 );
@@ -45,7 +42,6 @@ const VIEW_CLIPS: Record<string, string> = {
   workspace: "inset(0 0 0 100%)",
   reports: "inset(100% 0 0 0)",
   history: "inset(0 100% 0 0)",
-  settings: "inset(0 0 100% 0)",
   threatmap: "inset(0 0 0 100%)",
   network3d: "inset(100% 0 0 0)",
 };
@@ -82,8 +78,6 @@ export function AppShell() {
         return <ReportsView />;
       case "history":
         return <HistoryView />;
-      case "settings":
-        return <SettingsView />;
       case "threatmap":
         return <ThreatMapView />;
       case "network3d":
@@ -124,7 +118,6 @@ export function AppShell() {
             <button key="workspace" type="button" onClick={() => setView?.("workspace")} className={view === "workspace" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Workspace</button>
             <button key="reports" type="button" onClick={() => setView?.("reports")} className={view === "reports" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Reports</button>
             <button key="history" type="button" onClick={() => setView?.("history")} className={view === "history" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>History</button>
-            <button key="settings" type="button" onClick={() => setView?.("settings")} className={view === "settings" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Settings</button>
             <button key="threatmap" type="button" onClick={() => setView?.("threatmap")} className={view === "threatmap" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Threatmap</button>
             <button key="network3d" type="button" onClick={() => setView?.("network3d")} className={view === "network3d" ? "rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1 text-[11px] font-mono text-cyan-200 transition-all duration-150" : "rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-mono text-slate-300 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.07]"}>Network3D</button>
           </div>
