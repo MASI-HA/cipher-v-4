@@ -1,361 +1,217 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
-import { useRef } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  FolderOpen,
+  CheckCircle2,
   Clock,
   Crosshair,
-  ShieldAlert,
-  FileText,
-  Download,
-  ChevronRight,
-  Lock,
-  Globe,
-  Server,
-  Database,
+  Pause,
+  Play,
+  Plus,
+  Radar,
 } from "lucide-react";
-import { useScrollReveal } from "@/lib/cipher-hooks";
 
-interface Mission {
+interface MissionItem {
   id: string;
-  code: string;
   title: string;
-  status: "active" | "completed" | "pending" | "classified";
-  severity: "low" | "medium" | "high" | "critical";
-  date: string;
-  target: string;
-  summary: string;
-  findings: number;
-  duration: string;
-  operator: string;
-  classification: string;
+  scope: string;
+  status: "active" | "scheduled" | "completed";
+  progress: number;
+  cadence: string;
 }
 
-const MISSIONS: Mission[] = [
+const INITIAL_MISSIONS: MissionItem[] = [
   {
-    id: "1",
-    code: "OP-NIGHTFALL-2026",
-    title: "Operation Nightfall",
+    id: "MSN-101",
+    title: "Emerging Tech Telemetry Sweep",
+    scope: "Scheduled intel sweep of emerging tech assets & ASN drift",
     status: "active",
-    severity: "critical",
-    date: "2026-11-08",
-    target: "shadow-corp.io",
-    summary:
-      "Multi-stage investigation into a suspected APT group targeting financial infrastructure. Initial reconnaissance revealed 14 subdomains, 3 of which expose development environments. Active exploitation evidence detected.",
-    findings: 8,
-    duration: "6h 42m",
-    operator: "operator@cipher",
-    classification: "TOP SECRET // EYES ONLY",
+    progress: 68,
+    cadence: "Every 6h",
   },
   {
-    id: "2",
-    code: "OP-GHOSTPROTOCOL-2026",
-    title: "Ghost Protocol",
+    id: "MSN-102",
+    title: "Edge Certificate & Cipher Audit",
+    scope: "APAC & EU reverse proxies",
+    status: "scheduled",
+    progress: 0,
+    cadence: "Daily 02:00 UTC",
+  },
+  {
+    id: "MSN-103",
+    title: "Perimeter Exposure Baseline",
+    scope: "Core external endpoints",
     status: "completed",
-    severity: "high",
-    date: "2026-11-05",
-    target: "acme-banking.com",
-    summary:
-      "Comprehensive security audit of online banking platform. Discovered reflected XSS in payment portal and SQL injection in user lookup API. All findings remediated within 72 hours.",
-    findings: 4,
-    duration: "4h 18m",
-    operator: "operator@cipher",
-    classification: "CONFIDENTIAL",
-  },
-  {
-    id: "3",
-    code: "OP-IRONHIDE-2026",
-    title: "Iron Hide",
-    status: "completed",
-    severity: "medium",
-    date: "2026-11-02",
-    target: "gov-portal.example",
-    summary:
-      "Pre-deployment security assessment for government portal. Identified missing security headers, outdated TLS configuration, and 2 medium-severity CVEs in underlying CMS.",
-    findings: 6,
-    duration: "3h 12m",
-    operator: "operator@cipher",
-    classification: "CONFIDENTIAL",
-  },
-  {
-    id: "4",
-    code: "OP-BLACKOUT-2026",
-    title: "Blackout",
-    status: "classified",
-    severity: "critical",
-    date: "2026-10-28",
-    target: "[REDACTED]",
-    summary:
-      "[REDACTED] — Full mission details require clearance level APEX-9. Contact your handler for access authorization.",
-    findings: 0,
-    duration: "[REDACTED]",
-    operator: "[REDACTED]",
-    classification: "BLACK // BURN AFTER READING",
-  },
-  {
-    id: "5",
-    code: "OP-SILVERTHREAD-2026",
-    title: "Silver Thread",
-    status: "pending",
-    severity: "low",
-    date: "2026-11-10",
-    target: "startup-tech.io",
-    summary:
-      "Scheduled intel sweep of emerging tech startup. Routine due-diligence investigation requested by partner firm. No active threats identified during preliminary scan.",
-    findings: 0,
-    duration: "—",
-    operator: "operator@cipher",
-    classification: "INTERNAL",
+    progress: 100,
+    cadence: "Completed",
   },
 ];
 
-const STATUS_META: Record<string, { color: string; label: string }> = {
-  active: { color: "#34D399", label: "ACTIVE" },
-  completed: { color: "#22D3EE", label: "COMPLETED" },
-  pending: { color: "#FBBF24", label: "PENDING" },
-  classified: { color: "#FB7185", label: "CLASSIFIED" },
-};
-
-const SEVERITY_META: Record<string, { color: string; label: string }> = {
-  low: { color: "#34D399", label: "LOW" },
-  medium: { color: "#FBBF24", label: "MEDIUM" },
-  high: { color: "#FB7185", label: "HIGH" },
-  critical: { color: "#FB7185", label: "CRITICAL" },
-};
-
 export function MissionsView() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"],
-  });
-  const progressWidth = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+  const [missions, setMissions] = useState<MissionItem[]>(INITIAL_MISSIONS);
+  const [filter, setFilter] = useState<"all" | MissionItem["status"]>("all");
+  const [newTitle, setNewTitle] = useState("");
+
+  const filtered = useMemo(() => {
+    if (filter === "all") return missions;
+    return missions.filter((m) => m.status === filter);
+  }, [missions, filter]);
+
+  const toggleMission = (id: string) => {
+    setMissions((prev) =>
+      prev.map((m) => {
+        if (m.id !== id) return m;
+        if (m.status === "active") return { ...m, status: "scheduled" };
+        if (m.status === "scheduled") {
+          return { ...m, status: "active", progress: Math.max(m.progress, 15) };
+        }
+        return m;
+      }),
+    );
+  };
+
+  const addMission = (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = newTitle.trim();
+    if (!title) return;
+    setMissions((prev) => [
+      {
+        id: `MSN-${Math.floor(200 + Math.random() * 799)}`,
+        title,
+        scope: "Custom SOC monitoring campaign",
+        status: "scheduled",
+        progress: 0,
+        cadence: "Manual / On-Demand",
+      },
+      ...prev,
+    ]);
+    setNewTitle("");
+  };
 
   return (
-    <div ref={containerRef} className="relative">
-      {/* Sticky progress bar */}
-      <div className="sticky top-0 z-30 h-1 bg-transparent">
-        <motion.div
-          style={{ width: progressWidth }}
-          className="h-full bg-gradient-to-r from-[var(--cipher-cyan)] via-[var(--cipher-violet)] to-[var(--cipher-fuchsia)]"
-        />
-      </div>
-
-      {/* Hero */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden px-6 py-12 md:px-10 md:py-20"
-      >
-        <div className="aurora-bg-static pointer-events-none absolute inset-0" />
-        <div className="cyber-grid pointer-events-none absolute inset-0 opacity-30" />
-        <div className="relative">
-          <div className="mb-3 flex items-center gap-2">
-            <FolderOpen className="h-4 w-4 text-[var(--cipher-cyan)]" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.4em] text-[var(--cipher-cyan)]">
-              ▌ Mission Briefings
-            </span>
+    <div className="flex flex-col gap-3 text-slate-100">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+            <Crosshair className="h-5 w-5" />
           </div>
-          <h1 className="mb-4 text-4xl font-bold tracking-tight text-white md:text-6xl">
-            Case <span className="gradient-aurora">Files</span>
-          </h1>
-          <p className="max-w-2xl text-[14px] leading-relaxed text-[var(--cipher-muted)]">
-            A chronological archive of authorized investigations. Each file documents
-            the target, methodology, findings, and outcome. Scroll to navigate the timeline.
-          </p>
+          <div>
+            <h1 className="text-base font-semibold tracking-tight text-white">
+              Operations Missions
+            </h1>
+            <p className="text-xs text-slate-400">
+              Recurring sweeps, active campaigns & automated collection queues
+            </p>
+          </div>
         </div>
-      </motion.div>
 
-      {/* Timeline */}
-      <div className="relative mx-auto max-w-4xl px-6 pb-24 md:px-10">
-        {/* Vertical line */}
-        <div className="absolute left-10 top-0 h-full w-px bg-gradient-to-b from-transparent via-[var(--cipher-cyan)]/30 to-transparent md:left-14" />
-
-        <div className="space-y-12">
-          {MISSIONS.map((m, i) => (
-            <MissionCard key={m.id} mission={m} index={i} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(["all", "active", "scheduled", "completed"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setFilter(st)}
+              className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] uppercase transition ${
+                filter === st
+                  ? "border-cyan-400/45 bg-cyan-400/15 text-cyan-200"
+                  : "border-white/10 bg-[#050911] text-slate-400 hover:text-slate-100"
+              }`}
+            >
+              {st}
+            </button>
           ))}
         </div>
       </div>
-    </div>
-  );
-}
 
-function MissionCard({ mission, index }: { mission: Mission; index: number }) {
-  const revealRef = useScrollReveal<HTMLDivElement>();
-  const statusMeta = STATUS_META[mission.status];
-  const sevMeta = SEVERITY_META[mission.severity];
-  const isClassified = mission.status === "classified";
-
-  return (
-    <motion.div
-      ref={revealRef}
-      initial={{ opacity: 0, x: 30 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.6, delay: index * 0.05 }}
-      className="reveal relative pl-12 md:pl-20"
-    >
-      {/* Timeline dot */}
-      <div className="absolute left-7 top-7 md:left-11">
-        <div
-          className="flex h-5 w-5 items-center justify-center rounded-full border-2 bg-[var(--cipher-bg)]"
-          style={{ borderColor: statusMeta.color }}
-        >
-          <div
-            className="status-pulse h-2 w-2 rounded-full"
-            style={{ background: statusMeta.color }}
-          />
-        </div>
-      </div>
-
-      <div
-        className="glass-aurora spotlight-card group relative overflow-hidden rounded-2xl border-l-2 transition-all duration-300 hover:scale-[1.01]"
-        style={{ borderLeftColor: statusMeta.color }}
+      {/* Quick Create */}
+      <form
+        onSubmit={addMission}
+        className="soc-panel flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#080e17]/80 p-3 backdrop-blur-xl"
       >
-        {/* Holographic classified overlay */}
-        {isClassified && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <div
-              className="rotate-[-12deg] rounded-lg border-2 px-6 py-2 font-mono text-2xl font-bold uppercase tracking-[0.3em] opacity-30"
-              style={{
-                color: "#FB7185",
-                borderColor: "#FB7185",
-                background: "rgba(251,113,133,0.05)",
-              }}
-            >
-              Classified
-            </div>
-          </div>
-        )}
-
-        {/* Animated scan line on hover */}
-        <motion.div
-          className="pointer-events-none absolute inset-0 z-0 opacity-0 group-hover:opacity-100"
-          style={{
-            background: `linear-gradient(180deg, transparent 0%, ${statusMeta.color}08 50%, transparent 100%)`,
-          }}
-          animate={{ backgroundPosition: ["0% 0%", "0% 100%"] }}
-          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+        <input
+          type="text"
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          placeholder="New mission title (e.g. Subdomain Certificate Watch)..."
+          className="h-9 min-w-[220px] flex-1 rounded-lg border border-white/10 bg-[#050911] px-3 text-xs text-slate-100 placeholder:text-slate-500 outline-none focus:border-cyan-400/45"
         />
-
-        {/* Header */}
-        <div
-          className="relative z-10 border-b border-[var(--cipher-border)] px-5 py-4 md:px-7 md:py-5"
-          style={{
-            background: `linear-gradient(135deg, ${statusMeta.color}12, transparent 70%)`,
-          }}
+        <button
+          type="submit"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-300/40 bg-cyan-400/15 px-3.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span
-                className="rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider"
-                style={{ background: `${statusMeta.color}15`, color: statusMeta.color }}
-              >
-                {statusMeta.label}
-              </span>
-              <span
-                className="rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider"
-                style={{ background: `${sevMeta.color}15`, color: sevMeta.color }}
-              >
-                {sevMeta.label}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 font-mono text-[10px] text-[var(--cipher-muted)]">
-              <Clock className="h-3 w-3" />
-              {mission.date}
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-3">
-            <span className="font-mono text-[11px] text-[var(--cipher-cyan)]">{mission.code}</span>
-          </div>
-          <h3 className="mt-1 text-xl font-bold text-white md:text-2xl">{mission.title}</h3>
-        </div>
+          <Plus className="h-4 w-4" />
+          Queue Mission
+        </button>
+      </form>
 
-        {/* Body */}
-        <div className="relative z-10 px-5 py-5 md:px-7 md:py-6">
-          {/* Target + meta grid */}
-          <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <MetaItem icon={Crosshair} label="Target" value={mission.target} mono />
-            <MetaItem icon={FileText} label="Findings" value={String(mission.findings)} />
-            <MetaItem icon={Clock} label="Duration" value={mission.duration} />
-            <MetaItem icon={Lock} label="Class" value={mission.classification.split(" ")[0]} />
-          </div>
-
-          {/* Summary */}
-          <p className="text-[13px] leading-relaxed text-[var(--cipher-text)]">
-            {mission.summary}
-          </p>
-
-          {/* Findings indicator (visual) */}
-          {!isClassified && mission.findings > 0 && (
-            <div className="mt-4 flex items-center gap-2">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--cipher-muted)]">
-                Findings severity:
-              </span>
-              <div className="flex gap-0.5">
-                {Array.from({ length: Math.min(mission.findings, 10) }).map((_, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, scale: 0 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.5 + i * 0.05 }}
-                    className="h-1.5 w-3 rounded-full"
-                    style={{
-                      background: i < 2 ? "#FB7185" : i < 5 ? "#FBBF24" : "#34D399",
-                      boxShadow: `0 0 4px ${i < 2 ? "#FB7185" : i < 5 ? "#FBBF24" : "#34D399"}`,
-                    }}
-                  />
-                ))}
+      {/* Mission Cards */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {filtered.map((mission) => (
+          <section
+            key={mission.id}
+            className="soc-panel flex flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl"
+          >
+            <div>
+              <div className="flex items-center justify-between font-mono text-[11px]">
+                <span className="text-cyan-300">{mission.id}</span>
+                <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-2 py-0.5 uppercase text-slate-200">
+                  {mission.status === "active" ? (
+                    <Radar className="h-3 w-3 text-emerald-300" />
+                  ) : mission.status === "completed" ? (
+                    <CheckCircle2 className="h-3 w-3 text-cyan-300" />
+                  ) : (
+                    <Clock className="h-3 w-3 text-amber-300" />
+                  )}
+                  {mission.status}
+                </span>
               </div>
-            </div>
-          )}
 
-          {/* Footer */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cipher-border)] pt-4">
-            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[var(--cipher-muted)]">
-              <Server className="h-3 w-3" />
-              <span>operator:</span>
-              <span className="text-white">{mission.operator}</span>
+              <h2 className="mt-2.5 text-sm font-semibold text-white">
+                {mission.title}
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                {mission.scope}
+              </p>
             </div>
-            <button
-              disabled={isClassified}
-              className="group flex items-center gap-2 rounded-lg border border-[var(--cipher-border)] bg-white/5 px-3 py-1.5 text-[11px] font-medium text-white transition-all hover:border-[var(--cipher-cyan)]/40 hover:bg-[var(--cipher-cyan)]/5 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Download className="h-3 w-3" />
-              {isClassified ? "Access Denied" : "Download Dossier"}
-              {!isClassified && (
-                <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-slate-400">
+                  <span>{mission.cadence}</span>
+                  <span className="tabular-nums text-slate-200">
+                    {mission.progress}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    style={{ width: `${mission.progress}%` }}
+                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all"
+                  />
+                </div>
+              </div>
+
+              {mission.status !== "completed" && (
+                <button
+                  type="button"
+                  onClick={() => toggleMission(mission.id)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-400/35 hover:text-white"
+                >
+                  {mission.status === "active" ? (
+                    <>
+                      <Pause className="h-3.5 w-3.5" />
+                      Pause Sweep
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5" />
+                      Start Sweep
+                    </>
+                  )}
+                </button>
               )}
-            </button>
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-function MetaItem({
-  icon: Icon,
-  label,
-  value,
-  mono,
-}: {
-  icon: typeof Server;
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
-  return (
-    <div className="rounded-lg border border-[var(--cipher-border)] bg-black/30 p-3">
-      <div className="mb-1 flex items-center gap-1.5 text-[9px] uppercase tracking-wider text-[var(--cipher-muted)]">
-        <Icon className="h-3 w-3" />
-        {label}
-      </div>
-      <div className={`text-[12px] text-white ${mono ? "font-mono" : "font-medium"}`}>
-        {value}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );
