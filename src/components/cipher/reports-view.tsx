@@ -2,288 +2,226 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
+  CheckCircle2,
+  Clock,
+  Download,
   FileText,
-  RefreshCw,
   Search,
-  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 
-interface ModuleFinding {
+interface ReportItem {
   id: string;
-  module: "WHOIS" | "DNS RECORDS" | "SSL / TLS" | "HTTP HEADERS";
-  runtimeMs: number;
-  findingsCount: number;
-  status: "OK" | "WARN";
+  title: string;
+  scope: string;
+  status: "ready" | "running" | "archived";
+  findings: number;
+  updatedAt: string;
   summary: string;
-  details: string[];
 }
 
-const SAMPLE_FINDINGS: ModuleFinding[] = [
+const REPORTS: ReportItem[] = [
   {
-    id: "whois",
-    module: "WHOIS",
-    runtimeMs: 287,
-    findingsCount: 7,
-    status: "OK",
+    id: "RPT-401",
+    title: "Perimeter Exposure & TLS Posture",
+    scope: "APAC Edge Gateways",
+    status: "ready",
+    findings: 14,
+    updatedAt: "12m ago",
     summary:
-      "Domain: target-corp.com · Registrar: GoDaddy.com, LLC · Created: 2014-03-12",
-    details: [
-      "Name servers: ns1.target-corp.com, ns2.target-corp.com",
-      "DNSSEC: unsigned (potential spoofing surface)",
-      "Expiration window: > 180 days remaining",
-    ],
+      "Baseline certificate rotation verified; 2 legacy cipher suites flagged for remediation.",
   },
   {
-    id: "dns",
-    module: "DNS RECORDS",
-    runtimeMs: 184,
-    findingsCount: 7,
-    status: "OK",
+    id: "RPT-402",
+    title: "Parallel Intel Sweep Digest",
+    scope: "External Assets",
+    status: "running",
+    findings: 27,
+    updatedAt: "Live",
     summary:
-      "[A] target-corp.com -> 203.0.113.42 · [MX] 10 mail.target-corp.com",
-    details: [
-      "SPF record present; DMARC policy set to p=quarantine",
-      "CAA restricts issuance to DigiCert & Let's Encrypt",
-      "Wildcard TXT verification record detected",
-    ],
+      "Run 10 intel modules in parallel and correlate ASN drift, DNS anomalies, and exposed headers.",
   },
   {
-    id: "tls",
-    module: "SSL / TLS",
-    runtimeMs: 142,
-    findingsCount: 4,
-    status: "WARN",
+    id: "RPT-403",
+    title: "MITRE ATT&CK Lateral Triage",
+    scope: "Core Segment",
+    status: "archived",
+    findings: 6,
+    updatedAt: "2d ago",
     summary:
-      "TLS 1.3 enabled · Legacy TLS 1.1 handshake rejected · SAN matched",
-    details: ["Cipher suite: TLS_AES_256_GCM_SHA384", "OCSP stapling active"],
-  },
-  {
-    id: "headers",
-    module: "HTTP HEADERS",
-    runtimeMs: 96,
-    findingsCount: 5,
-    status: "WARN",
-    summary: "HSTS active · Missing Permissions-Policy on /api/v2 endpoints",
-    details: [
-      "X-Frame-Options: SAMEORIGIN",
-      "Content-Security-Policy: strict-dynamic configured",
-    ],
+      "Incident containment confirmed with zero unresolved high-severity indicators.",
   },
 ];
 
 export function ReportsView() {
-  const [target, setTarget] = useState("target-corp.com");
+  const [filter, setFilter] = useState<"all" | ReportItem["status"]>("all");
   const [query, setQuery] = useState("");
-  const [running, setRunning] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState(REPORTS[0].id);
 
-  const filtered = useMemo(() => {
+  const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return SAMPLE_FINDINGS;
-    return SAMPLE_FINDINGS.filter(
-      (f) =>
-        f.module.toLowerCase().includes(q) ||
-        f.summary.toLowerCase().includes(q) ||
-        f.details.some((d) => d.toLowerCase().includes(q)),
-    );
-  }, [query]);
+    return REPORTS.filter((r) => {
+      if (filter !== "all" && r.status !== filter) return false;
+      if (!q) return true;
+      return `${r.id} ${r.title} ${r.scope}`.toLowerCase().includes(q);
+    });
+  }, [filter, query]);
 
-  const handleGenerate = (e: React.FormEvent) => {
-    e.preventDefault();
-    setRunning(true);
-    window.setTimeout(() => setRunning(false), 650);
-  };
+  const active =
+    items.find((r) => r.id === selectedId) ?? items[0] ?? REPORTS[0];
 
-  const handleCopy = async (item: ModuleFinding) => {
-    try {
-      await navigator.clipboard.writeText(`${item.module}: ${item.summary}`);
-      setCopiedId(item.id);
-      window.setTimeout(() => setCopiedId(null), 1300);
-    } catch {
-      // ignore clipboard errors
-    }
+  const exportJson = () => {
+    if (!active) return;
+    const blob = new Blob([JSON.stringify(active, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${active.id.toLowerCase()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="space-y-4 pb-8 font-sans text-slate-100">
-      {/* Hero & Scan Bar */}
-      <section className="soc-panel px-6 py-7 text-center">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
-          <FileText className="h-3 w-3" />
-          Intel Reports
-        </div>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-          Deep Target Analysis
-        </h1>
-        <p className="mx-auto mt-1.5 max-w-xl text-sm text-slate-400">
-          Run 10 intel modules in parallel and assemble a unified intelligence
-          report.
-        </p>
-
-        <form
-          onSubmit={handleGenerate}
-          className="mx-auto mt-6 flex max-w-2xl flex-col gap-2.5 sm:flex-row"
-        >
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              placeholder="target-corp.com"
-              className="h-11 w-full rounded-xl border border-white/12 bg-[#060a10] pl-10 pr-4 font-mono text-sm text-white outline-none transition focus:border-cyan-400/50"
-            />
+    <div className="flex flex-col gap-3 text-slate-100">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+            <FileText className="h-5 w-5" />
           </div>
-          <button
-            type="submit"
-            disabled={running}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-100 disabled:opacity-60"
-          >
-            <RefreshCw className={`h-4 w-4 ${running ? "animate-spin" : ""}`} />
-            {running ? "Scanning..." : "Generate"}
-          </button>
-        </form>
-      </section>
-
-      {/* Target Profile & Risk Score */}
-      <section className="soc-panel flex flex-col justify-between gap-4 px-6 py-5 lg:flex-row lg:items-center">
-        <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-            Target Profile
-          </div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-white">
-            {target || "target-corp.com"}
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-xs text-slate-400">
-            <span className="text-emerald-300">2.4s runtime</span>
-            <span>10/10 modules OK</span>
-            <span className="text-amber-300">31 findings</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-6 rounded-xl border border-rose-400/25 bg-rose-500/[0.06] px-5 py-3.5">
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Risk Score
-            </div>
-            <div className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-rose-300">
-              91
-              <span className="text-base font-normal text-slate-400">/100</span>
-            </div>
-          </div>
-          <div className="h-10 w-px bg-white/10" />
-          <div>
-            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Threat Level
-            </div>
-            <div className="mt-1 inline-flex items-center gap-1.5 font-mono text-sm font-semibold text-rose-300">
-              <ShieldAlert className="h-4 w-4" />
-              CRITICAL
-            </div>
+            <h1 className="text-base font-semibold tracking-tight text-white">
+              Intelligence Reports
+            </h1>
+            <p className="text-xs text-slate-400">
+              Consolidated findings, telemetry exports & audit snapshots
+            </p>
           </div>
         </div>
-      </section>
 
-      {/* Module Findings */}
-      <section className="soc-panel overflow-hidden">
-        <div className="flex flex-col justify-between gap-3 border-b border-white/[0.08] px-5 py-3.5 sm:flex-row sm:items-center">
-          <div className="text-sm font-semibold text-white">
-            Module Findings ({filtered.length})
-          </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-52">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
+              type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter WHOIS, DNS, SSL..."
-              className="h-8 w-full rounded-lg border border-white/10 bg-[#060a10] pl-8 pr-3 font-mono text-xs text-slate-200 outline-none focus:border-cyan-400/40"
+              placeholder="Search reports..."
+              className="h-8 w-full rounded-lg border border-white/10 bg-[#050911] pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 outline-none focus:border-cyan-400/45"
             />
           </div>
+
+          {(["all", "ready", "running", "archived"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setFilter(st)}
+              className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] uppercase transition ${
+                filter === st
+                  ? "border-cyan-400/45 bg-cyan-400/15 text-cyan-200"
+                  : "border-white/10 bg-[#050911] text-slate-400 hover:text-slate-100"
+              }`}
+            >
+              {st}
+            </button>
+          ))}
         </div>
+      </div>
 
-        <div className="grid gap-3 p-4 md:grid-cols-2">
-          {filtered.map((item) => {
-            const isOpen = !!expanded[item.id];
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <div className="space-y-2.5 lg:col-span-7">
+          {items.map((item) => {
+            const selected = active?.id === item.id;
             return (
-              <article
+              <button
                 key={item.id}
-                className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#070b11]/85 p-4"
+                type="button"
+                onClick={() => setSelectedId(item.id)}
+                className={`soc-panel w-full rounded-xl border p-4 text-left transition ${
+                  selected
+                    ? "border-cyan-400/45 bg-cyan-400/[0.08]"
+                    : "border-white/10 bg-[#080e17]/85 hover:border-white/20"
+                }`}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                      <span className="font-mono text-xs font-semibold text-white">
-                        {item.module}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 font-mono text-[10px]">
-                      <span className="text-slate-400">{item.runtimeMs}ms</span>
-                      <span className="rounded border border-rose-400/30 bg-rose-500/15 px-1.5 py-0.5 text-rose-200">
-                        {item.findingsCount} findings
-                      </span>
-                      <span
-                        className={`rounded border px-1.5 py-0.5 ${
-                          item.status === "OK"
-                            ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-200"
-                            : "border-amber-400/30 bg-amber-500/15 text-amber-200"
-                        }`}
-                      >
-                        {item.status}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="mt-3 font-mono text-xs text-slate-300">
-                    {item.summary}
-                  </p>
-
-                  {isOpen && (
-                    <ul className="mt-3 space-y-1.5 border-t border-white/[0.06] pt-2.5 font-mono text-[11px] text-slate-400">
-                      {item.details.map((d) => (
-                        <li key={d}>· {d}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-xs text-slate-400">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpanded((prev) => ({ ...prev, [item.id]: !isOpen }))
-                    }
-                    className="inline-flex items-center gap-1 hover:text-white"
-                  >
-                    {isOpen ? (
-                      <ChevronUp className="h-3.5 w-3.5" />
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span className="text-cyan-300">{item.id}</span>
+                  <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-2 py-0.5 uppercase text-slate-200">
+                    {item.status === "ready" ? (
+                      <CheckCircle2 className="h-3 w-3 text-emerald-300" />
                     ) : (
-                      <ChevronDown className="h-3.5 w-3.5" />
+                      <Clock className="h-3 w-3 text-amber-300" />
                     )}
-                    {isOpen ? "Collapse" : "Expand"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(item)}
-                    className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200"
-                  >
-                    {copiedId === item.id ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    {copiedId === item.id ? "Copied" : "Copy"}
-                  </button>
+                    {item.status}
+                  </span>
                 </div>
-              </article>
+                <h2 className="mt-2 text-sm font-semibold text-white">
+                  {item.title}
+                </h2>
+                <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-slate-400">
+                  <span>{item.scope}</span>
+                  <span className="tabular-nums text-slate-200">
+                    {item.findings} findings · {item.updatedAt}
+                  </span>
+                </div>
+              </button>
             );
           })}
         </div>
-      </section>
+
+        <aside className="soc-panel flex flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/90 p-4 backdrop-blur-xl lg:col-span-5">
+          {active ? (
+            <>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                    <ShieldCheck className="h-3 w-3" />
+                    VERIFIED SNAPSHOT
+                  </span>
+                  <span className="font-mono text-xs text-slate-400">
+                    {active.id}
+                  </span>
+                </div>
+
+                <h3 className="mt-3 text-base font-semibold text-white">
+                  {active.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                  {active.summary}
+                </p>
+
+                <div className="mt-4 grid grid-cols-2 gap-2 font-mono text-xs">
+                  <div className="rounded-lg border border-white/[0.08] bg-[#050911] p-2.5">
+                    <div className="text-[10px] text-slate-500">FINDINGS</div>
+                    <div className="mt-0.5 text-lg font-bold tabular-nums text-cyan-200">
+                      {active.findings}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.08] bg-[#050911] p-2.5">
+                    <div className="text-[10px] text-slate-500">SCOPE</div>
+                    <div className="mt-1 text-xs text-slate-200">
+                      {active.scope}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={exportJson}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/40 bg-cyan-400/15 px-4 py-2.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
+              >
+                <Download className="h-4 w-4" />
+                Export JSON Report
+              </button>
+            </>
+          ) : (
+            <div className="py-12 text-center text-xs text-slate-400">
+              No report selected.
+            </div>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
