@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Globe,
   Pause,
@@ -30,9 +32,11 @@ interface AttackVector {
   sourceCode: string;
   sourceCity: string;
   sourceCountry: string;
+  sourceCoords: [number, number];
   targetCode: string;
   targetCity: string;
   targetCountry: string;
+  targetCoords: [number, number];
   portService: string;
   payload: string;
   detectedUtc: string;
@@ -41,10 +45,10 @@ interface AttackVector {
   color: string;
 }
 
-const SEVERITY_GLOW: Record<AttackVector["severity"], string> = {
-  CRIT: "border-rose-400/45 bg-rose-500/15 text-rose-200",
-  HIGH: "border-amber-400/45 bg-amber-500/15 text-amber-200",
-  MED: "border-cyan-400/45 bg-cyan-500/15 text-cyan-200",
+const SEVERITY_STYLE: Record<AttackVector["severity"], string> = {
+  CRIT: "border-rose-400/40 bg-rose-500/15 text-rose-200",
+  HIGH: "border-amber-400/40 bg-amber-500/15 text-amber-200",
+  MED: "border-cyan-400/40 bg-cyan-500/15 text-cyan-200",
 };
 
 const VECTORS: AttackVector[] = [
@@ -55,9 +59,11 @@ const VECTORS: AttackVector[] = [
     sourceCode: "SG",
     sourceCity: "Singapore",
     sourceCountry: "Singapore",
+    sourceCoords: [775, 245],
     targetCode: "KR",
     targetCity: "Seoul",
     targetCountry: "S. Korea",
+    targetCoords: [515, 165],
     portService: "22/tcp · SSH",
     payload: "office365-update.cf",
     detectedUtc: "16:29:54 UTC",
@@ -72,9 +78,11 @@ const VECTORS: AttackVector[] = [
     sourceCode: "US",
     sourceCity: "Ashburn",
     sourceCountry: "United States",
+    sourceCoords: [245, 195],
     targetCode: "DE",
     targetCity: "Frankfurt",
     targetCountry: "Germany",
+    targetCoords: [515, 165],
     portService: "443/tcp · HTTPS",
     payload: "syn-flood-burst-94k",
     detectedUtc: "16:29:41 UTC",
@@ -89,9 +97,11 @@ const VECTORS: AttackVector[] = [
     sourceCode: "BR",
     sourceCity: "Sao Paulo",
     sourceCountry: "Brazil",
+    sourceCoords: [335, 315],
     targetCode: "NL",
     targetCity: "Amsterdam",
     targetCountry: "Netherlands",
+    targetCoords: [505, 162],
     portService: "3389/tcp · RDP",
     payload: "cred-spray-wave-07",
     detectedUtc: "16:29:28 UTC",
@@ -106,9 +116,11 @@ const VECTORS: AttackVector[] = [
     sourceCode: "JP",
     sourceCity: "Tokyo",
     sourceCountry: "Japan",
+    sourceCoords: [835, 205],
     targetCode: "GB",
     targetCity: "London",
     targetCountry: "United Kingdom",
+    targetCoords: [492, 160],
     portService: "8443/tcp · API",
     payload: "deser-probe-v4",
     detectedUtc: "16:29:12 UTC",
@@ -123,9 +135,11 @@ const VECTORS: AttackVector[] = [
     sourceCode: "IN",
     sourceCity: "Mumbai",
     sourceCountry: "India",
+    sourceCoords: [675, 268],
     targetCode: "AE",
     targetCity: "Dubai",
     targetCountry: "UAE",
+    targetCoords: [612, 218],
     portService: "5432/tcp · PG",
     payload: "union-select-probe",
     detectedUtc: "16:28:59 UTC",
@@ -169,8 +183,12 @@ export function ThreatMapView() {
     return exact.length > 0 ? exact : VECTORS.slice(0, 2);
   }, [activeVector]);
 
-  const selected =
-    VECTORS.find((v) => v.id === selectedId) ?? visibleVectors[0] ?? VECTORS[0];
+  const selectedIndex = useMemo(() => {
+    const idx = visibleVectors.findIndex((v) => v.id === selectedId);
+    return idx >= 0 ? idx : 0;
+  }, [visibleVectors, selectedId]);
+
+  const selected = visibleVectors[selectedIndex] ?? VECTORS[0];
 
   const stats = useMemo(() => {
     const attacks = 11 + (pulseTick % 4);
@@ -179,6 +197,13 @@ export function ThreatMapView() {
     return { attacks, blocked, critical };
   }, [pulseTick]);
 
+  const stepVector = (dir: -1 | 1) => {
+    const nextIdx =
+      (selectedIndex + dir + visibleVectors.length) % visibleVectors.length;
+    setSelectedId(visibleVectors[nextIdx].id);
+    setInspectorOpen(true);
+  };
+
   const handleCopyIoc = async () => {
     const summary = `${selected.vector} | ${selected.sourceCode} ${selected.sourceCity} -> ${selected.targetCode} ${selected.targetCity} | ${selected.portService} | ${selected.payload}`;
     try {
@@ -186,28 +211,27 @@ export function ThreatMapView() {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     } catch {
-      // ignore clipboard errors
+      // ignore clipboard restrictions
     }
   };
 
   return (
-    <div className="space-y-4 pb-8 font-sans text-slate-100">
-      {/* Header */}
-      <section className="soc-panel flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-end">
+    <div className="space-y-3.5 pb-8 font-sans text-slate-100">
+      {/* Compact Header */}
+      <section className="soc-panel flex flex-col justify-between gap-3 px-5 py-3.5 sm:flex-row sm:items-center">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-cyan-300">
+          <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-cyan-300/90">
             Global Threat Intelligence · Real-Time
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-white sm:text-2xl">
             Live Threat Map
           </h1>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Watch global cyber attacks unfold in real-time. Vectors spawn across
-            20 worldwide cities.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 font-mono text-[11px]">
+          <span className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-slate-300">
+            20 CITIES
+          </span>
           <span className="rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-3 py-1.5 text-cyan-200">
             {visibleVectors.length} ACTIVE VECTORS
           </span>
@@ -216,16 +240,18 @@ export function ThreatMapView() {
 
       {/* Main Map Stage */}
       <section className="soc-panel overflow-hidden">
-        {/* Stage Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-2.5">
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-[#080d14]/80 px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <Globe className="h-4 w-4 text-cyan-300" />
-            <span className="text-sm font-semibold text-white">
+            <span className="text-sm font-medium text-white">
               Live Threat Map
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-300">
               <span
-                className={`h-1.5 w-1.5 rounded-full bg-rose-400 ${paused ? "" : "animate-pulse"}`}
+                className={`h-1.5 w-1.5 rounded-full bg-rose-400 ${
+                  paused ? "" : "animate-pulse"
+                }`}
               />
               {paused ? "PAUSED" : "LIVE"}
             </span>
@@ -244,7 +270,7 @@ export function ThreatMapView() {
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 text-xs text-slate-200 transition hover:border-cyan-400/40"
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 font-sans text-xs text-slate-200 transition hover:border-cyan-400/40"
             >
               {paused ? (
                 <Play className="h-3.5 w-3.5" />
@@ -256,63 +282,73 @@ export function ThreatMapView() {
           </div>
         </div>
 
-        {/* Canvas + Floating Inspector */}
-        <div className="relative min-h-[450px] bg-[#05080d]">
+        {/* Map Canvas + Glass Inspector */}
+        <div className="relative min-h-[470px] bg-[#04070c]">
           <svg
-            viewBox="0 0 1000 460"
-            className="h-[450px] w-full select-none"
+            viewBox="0 0 1000 470"
+            className="h-[470px] w-full select-none"
             aria-label="Global attack vectors map"
           >
             <defs>
-              <radialGradient id="socMapGlow" cx="55%" cy="48%" r="55%">
-                <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="#05080d" stopOpacity="0" />
+              <radialGradient id="cipherMapAmbient" cx="56%" cy="46%" r="58%">
+                <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.14" />
+                <stop offset="55%" stopColor="#0f172a" stopOpacity="0.25" />
+                <stop offset="100%" stopColor="#04070c" stopOpacity="0" />
               </radialGradient>
+              <filter id="arcGlow" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="3.2" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
             </defs>
 
-            <rect width="1000" height="460" fill="url(#socMapGlow)" />
+            <rect width="1000" height="470" fill="url(#cipherMapAmbient)" />
 
-            {/* Subtle latitude/longitude grid */}
+            {/* Grid */}
             {Array.from({ length: 9 }).map((_, idx) => (
               <line
                 key={`h-${idx}`}
                 x1="0"
-                y1={idx * 56}
+                y1={idx * 58}
                 x2="1000"
-                y2={idx * 56}
-                stroke="rgba(148,163,184,0.08)"
+                y2={idx * 58}
+                stroke="rgba(148,163,184,0.06)"
                 strokeWidth="1"
               />
             ))}
-            {Array.from({ length: 13 }).map((_, idx) => (
+            {Array.from({ length: 14 }).map((_, idx) => (
               <line
                 key={`v-${idx}`}
-                x1={idx * 82}
+                x1={idx * 76}
                 y1="0"
-                x2={idx * 82}
-                y2="460"
-                stroke="rgba(148,163,184,0.08)"
+                x2={idx * 76}
+                y2="470"
+                stroke="rgba(148,163,184,0.06)"
                 strokeWidth="1"
               />
             ))}
 
-            {/* Stylized continent silhouettes */}
+            {/* Continents */}
             <g
-              fill="rgba(71,85,105,0.28)"
-              stroke="rgba(148,163,184,0.18)"
+              fill="rgba(51,65,85,0.34)"
+              stroke="rgba(148,163,184,0.16)"
               strokeWidth="1"
             >
-              <path d="M 110 105 L 285 95 L 330 155 L 265 225 L 205 220 L 145 170 Z" />
-              <path d="M 275 245 L 365 265 L 395 355 L 335 425 L 295 385 Z" />
-              <path d="M 455 100 L 585 95 L 605 168 L 520 185 L 460 165 Z" />
-              <path d="M 465 198 L 575 205 L 615 305 L 548 395 L 485 330 Z" />
-              <path d="M 605 105 L 885 110 L 915 225 L 820 295 L 705 265 L 625 195 Z" />
-              <path d="M 795 320 L 905 325 L 918 395 L 820 405 Z" />
+              <path d="M 105 108 L 285 96 L 332 158 L 265 228 L 202 222 L 142 172 Z" />
+              <path d="M 272 248 L 365 268 L 398 358 L 335 428 L 292 388 Z" />
+              <path d="M 452 102 L 586 96 L 608 170 L 520 188 L 458 168 Z" />
+              <path d="M 464 200 L 578 208 L 618 308 L 548 398 L 484 332 Z" />
+              <path d="M 605 108 L 888 112 L 918 228 L 820 298 L 705 268 L 625 198 Z" />
+              <path d="M 796 324 L 908 328 L 920 398 L 820 408 Z" />
             </g>
 
-            {/* Attack Arcs */}
+            {/* Arcs + Source/Target Nodes */}
             {visibleVectors.map((vec) => {
               const isSelected = vec.id === selected.id;
+              const [sx, sy] = vec.sourceCoords;
+              const [tx, ty] = vec.targetCoords;
               return (
                 <g
                   key={vec.id}
@@ -326,21 +362,42 @@ export function ThreatMapView() {
                     d={vec.path}
                     fill="none"
                     stroke={vec.color}
-                    strokeWidth={isSelected ? 3.2 : 1.8}
-                    strokeOpacity={isSelected ? 0.95 : 0.55}
-                    strokeDasharray={paused ? undefined : "8 6"}
+                    strokeWidth={isSelected ? 3.4 : 1.7}
+                    strokeOpacity={isSelected ? 0.95 : 0.45}
+                    strokeDasharray={paused ? undefined : "7 7"}
+                    filter={isSelected ? "url(#arcGlow)" : undefined}
+                  />
+                  <circle
+                    cx={sx}
+                    cy={sy}
+                    r={isSelected ? 5 : 3.4}
+                    fill={vec.color}
+                  />
+                  <circle
+                    cx={sx}
+                    cy={sy}
+                    r={isSelected ? 11 : 7}
+                    fill="none"
+                    stroke={vec.color}
+                    strokeOpacity="0.35"
+                  />
+                  <circle
+                    cx={tx}
+                    cy={ty}
+                    r={isSelected ? 4.5 : 3}
+                    fill="#e2e8f0"
                   />
                 </g>
               );
             })}
           </svg>
 
-          {/* Inspector Card */}
+          {/* Glass Floating Inspector */}
           {inspectorOpen ? (
-            <aside className="soc-panel left-4 top-4 w-full max-w-[330px] border-cyan-400/20 bg-[#0b1018]/95 p-4 sm:absolute">
+            <aside className="bottom-4 left-4 w-full max-w-[340px] rounded-xl border border-white/12 bg-[#090e16]/85 p-4 shadow-2xl backdrop-blur-xl sm:absolute">
               <div className="flex items-start justify-between gap-2 border-b border-white/[0.08] pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-400/35 bg-violet-500/15 text-violet-300">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/30 bg-cyan-400/10 text-cyan-300">
                     <ShieldAlert className="h-4 w-4" />
                   </div>
                   <div>
@@ -355,14 +412,16 @@ export function ThreatMapView() {
 
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${SEVERITY_GLOW[selected.severity]}`}
+                    className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                      SEVERITY_STYLE[selected.severity]
+                    }`}
                   >
                     {selected.severity}
                   </span>
                   <button
                     type="button"
                     onClick={() => setInspectorOpen(false)}
-                    className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+                    className="rounded-md p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
                     aria-label="Close inspector"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -370,7 +429,7 @@ export function ThreatMapView() {
                 </div>
               </div>
 
-              <div className="mt-3.5 grid grid-cols-11 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+              <div className="mt-3 grid grid-cols-11 items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.025] p-3">
                 <div className="col-span-5">
                   <div className="font-mono text-[9px] uppercase text-slate-500">
                     Source
@@ -404,8 +463,8 @@ export function ThreatMapView() {
                 </div>
               </div>
 
-              <div className="mt-3 space-y-2 text-xs">
-                <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#070b10] px-3 py-2">
+              <div className="mt-2.5 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#060a10]/80 px-3 py-2">
                   <span className="font-mono text-[10px] text-slate-400">
                     PORT / SERVICE
                   </span>
@@ -413,7 +472,7 @@ export function ThreatMapView() {
                     {selected.portService}
                   </span>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#070b10] px-3 py-2">
+                <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#060a10]/80 px-3 py-2">
                   <span className="font-mono text-[10px] text-slate-400">
                     PAYLOAD
                   </span>
@@ -423,27 +482,45 @@ export function ThreatMapView() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-white/[0.07] pt-3 font-mono text-[10px] text-slate-400">
-                <span>DETECTED · {selected.detectedUtc}</span>
-                <button
-                  type="button"
-                  onClick={handleCopyIoc}
-                  className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200"
-                >
-                  {copied ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  {copied ? "Copied" : "Copy IOC"}
-                </button>
+              <div className="mt-3 flex items-center justify-between border-t border-white/[0.07] pt-2.5 font-mono text-[10px] text-slate-400">
+                <span>{selected.detectedUtc}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => stepVector(-1)}
+                    className="rounded border border-white/10 p-1 text-slate-300 hover:border-cyan-400/40"
+                    aria-label="Previous vector"
+                  >
+                    <ChevronLeft className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepVector(1)}
+                    className="rounded border border-white/10 p-1 text-slate-300 hover:border-cyan-400/40"
+                    aria-label="Next vector"
+                  >
+                    <ChevronRight className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyIoc}
+                    className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200"
+                  >
+                    {copied ? (
+                      <Check className="h-3 w-3" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {copied ? "Copied" : "Copy IOC"}
+                  </button>
+                </div>
               </div>
             </aside>
           ) : (
             <button
               type="button"
               onClick={() => setInspectorOpen(true)}
-              className="soc-panel left-4 top-4 inline-flex items-center gap-1.5 px-3 py-2 text-xs text-cyan-200 sm:absolute"
+              className="bottom-4 left-4 inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-[#090e16]/85 px-3.5 py-2 text-xs text-cyan-200 backdrop-blur-xl sm:absolute"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Inspect {selected.vector}
@@ -451,8 +528,8 @@ export function ThreatMapView() {
           )}
         </div>
 
-        {/* Bottom Vector Filter Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#080d14] px-4 py-2.5">
+        {/* Bottom Vector Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] bg-[#080d14] px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
             {VECTOR_FILTERS.map((vf) => {
               const active = activeVector === vf;
