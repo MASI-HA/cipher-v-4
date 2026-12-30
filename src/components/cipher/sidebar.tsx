@@ -48,7 +48,7 @@ export function CipherSidebar() {
   const showAlertDot = store.liveAlert ?? true;
 
   return (
-    <aside className="soc-panel relative z-20 my-2.5 ml-2.5 flex w-[72px] shrink-0 flex-col items-center justify-between rounded-xl border border-white/10 bg-[#070b12]/90 px-2 py-3 backdrop-blur-xl">
+    <aside className="soc-panel relative z-20 my-2.5 ml-2.5 hidden w-[72px] shrink-0 flex-col items-center justify-between rounded-xl border border-white/10 bg-[#070b12]/90 px-2 py-3 backdrop-blur-xl md:flex">
       {/* Top: Brand Shield + Mode Toggle */}
       <div className="flex w-full flex-col items-center gap-2.5">
         <div className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
@@ -58,7 +58,6 @@ export function CipherSidebar() {
             className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#070b12]"
           />
         </div>
-
 
         <div className="h-px w-9 bg-white/[0.08]" />
 

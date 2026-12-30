@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useState } from "react";
 import {
@@ -12,7 +12,7 @@ import {
   Sparkles,
   Terminal,
 } from "lucide-react";
-import { CIPHER_TOOLS, type CipherTool } from "@/lib/cipher-data";
+import { ACTIVE_CIPHER_TOOLS, type CipherTool } from "@/lib/cipher-data";
 import { useCipherStore, type CipherView } from "@/lib/cipher-store";
 
 interface ArsenalStoreSlice {
@@ -27,21 +27,21 @@ export function ArsenalView() {
   const [category, setCategory] = useState<string>("all");
   const [localQuery, setLocalQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>(
-    CIPHER_TOOLS[0]?.id ?? "",
+    ACTIVE_CIPHER_TOOLS[0]?.id ?? "",
   );
 
   const query = (store.searchQuery || localQuery).trim().toLowerCase();
 
   const categories = useMemo(() => {
     const set = new Set<string>();
-    for (const t of CIPHER_TOOLS) {
+    for (const t of ACTIVE_CIPHER_TOOLS) {
       if (t.category) set.add(String(t.category));
     }
     return ["all", ...Array.from(set)];
   }, []);
 
   const filteredTools = useMemo(() => {
-    return CIPHER_TOOLS.filter((tool) => {
+    return ACTIVE_CIPHER_TOOLS.filter((tool) => {
       const catMatch = category === "all" || String(tool.category) === category;
       if (!catMatch) return false;
       if (!query) return true;
@@ -55,7 +55,7 @@ export function ArsenalView() {
   const activeTool =
     filteredTools.find((t) => t.id === selectedId) ??
     filteredTools[0] ??
-    CIPHER_TOOLS[0];
+    ACTIVE_CIPHER_TOOLS[0];
 
   const handleLaunch = (tool: CipherTool) => {
     setSelectedId(tool.id);
@@ -95,7 +95,7 @@ export function ArsenalView() {
           </div>
 
           <div className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 font-mono text-[11px] tabular-nums text-cyan-200">
-            {filteredTools.length} / {CIPHER_TOOLS.length}
+            {filteredTools.length} / {ACTIVE_CIPHER_TOOLS.length}
           </div>
         </div>
       </div>
@@ -248,3 +248,6 @@ export function ArsenalView() {
     </div>
   );
 }
+
+
+

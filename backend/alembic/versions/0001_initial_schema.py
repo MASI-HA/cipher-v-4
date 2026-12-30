@@ -1,4 +1,4 @@
-"""Initial schema: users, scans, threat_events, audit_logs.
+﻿"""Initial schema: users, scans, threat_events, audit_logs.
 
 Revision ID: 0001_initial
 Revises:
@@ -62,8 +62,8 @@ def upgrade() -> None:
         sa.Column("user_id", sa.dialects.postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("tool", sa.String(64), nullable=False),
         sa.Column("target", sa.String(512), nullable=False),
-        sa.Column("resolved_ips", sa.dialects.postgresql.JSONB, nullable=False, server_default="[]"),
-        sa.Column("argv", sa.dialects.postgresql.JSONB, nullable=False, server_default="[]"),
+        sa.Column("resolved_ips", sa.dialects.postgresql.sa.JSON, nullable=False, server_default="[]"),
+        sa.Column("argv", sa.dialects.postgresql.sa.JSON, nullable=False, server_default="[]"),
         sa.Column("status", scan_status_enum, nullable=False, server_default="queued"),
         sa.Column("exit_code", sa.Integer, nullable=True),
         sa.Column("started_at", sa.DateTime(timezone=True), nullable=True),
@@ -103,7 +103,7 @@ def upgrade() -> None:
         sa.Column("source_ip", sa.String(64), nullable=True),
         sa.Column("latitude", sa.Float, nullable=True),
         sa.Column("longitude", sa.Float, nullable=True),
-        sa.Column("raw", sa.dialects.postgresql.JSONB, nullable=False, server_default="{}"),
+        sa.Column("raw", sa.dialects.postgresql.sa.JSON, nullable=False, server_default="{}"),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -134,7 +134,7 @@ def upgrade() -> None:
         sa.Column("resource_id", sa.String(64), nullable=True),
         sa.Column("ip_address", sa.dialects.postgresql.INET, nullable=True),
         sa.Column("user_agent", sa.String(255), nullable=True),
-        sa.Column("detail", sa.dialects.postgresql.JSONB, nullable=False, server_default="{}"),
+        sa.Column("detail", sa.dialects.postgresql.sa.JSON, nullable=False, server_default="{}"),
         sa.Column("summary", sa.Text, nullable=False, server_default=""),
         sa.Column(
             "created_at",
@@ -183,3 +183,4 @@ def downgrade() -> None:
     event_severity_enum.drop(op.get_bind(), checkfirst=True)
     scan_status_enum.drop(op.get_bind(), checkfirst=True)
     user_role_enum.drop(op.get_bind(), checkfirst=True)
+

@@ -1,5 +1,5 @@
-/**
- * CIPHER — Mock intelligence data for the cyber-command SPA.
+﻿/**
+ * CIPHER â€” Mock intelligence data for the cyber-command SPA.
  * All values are illustrative; nothing touches a real backend.
  */
 
@@ -36,13 +36,13 @@ export interface CipherTool {
 }
 
 export const CIPHER_TOOLS: CipherTool[] = [
-  // ── VIP / Elite ────────────────────────────────────────────
+  // â”€â”€ VIP / Elite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: "auto_recon",
     name: "Auto Recon Engine",
     category: "VIP / Elite Ops",
-    description: "Chained reconnaissance: WHOIS → DNS → Subdomain → Port scan in a single pass.",
-    description_fa: "موتور شناسایی زنجیره‌ای",
+    description: "Chained reconnaissance: WHOIS â†’ DNS â†’ Subdomain â†’ Port scan in a single pass.",
+    description_fa: "Ù…ÙˆØªÙˆØ± Ø´Ù†Ø§Ø³Ø§ÛŒÛŒ Ø²Ù†Ø¬ÛŒØ±Ù‡â€ŒØ§ÛŒ",
     mode: "osint",
     risk: "Low",
     execution: "simulation",
@@ -56,7 +56,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "Exploit Console",
     category: "VIP / Elite Ops",
     description: "Interactive Metasploit-style session emulator (educational).",
-    description_fa: "شبیه‌ساز کنسول اکسپلویت",
+    description_fa: "Ø´Ø¨ÛŒÙ‡â€ŒØ³Ø§Ø² Ú©Ù†Ø³ÙˆÙ„ Ø§Ú©Ø³Ù¾Ù„ÙˆÛŒØª",
     mode: "pentest",
     risk: "Critical",
     execution: "simulation",
@@ -70,7 +70,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "Playbook Engine",
     category: "VIP / Elite Ops",
     description: "Define and execute multi-step attack playbooks with branching logic.",
-    description_fa: "موتور پلی‌بوک تهاجمی",
+    description_fa: "Ù…ÙˆØªÙˆØ± Ù¾Ù„ÛŒâ€ŒØ¨ÙˆÚ© ØªÙ‡Ø§Ø¬Ù…ÛŒ",
     mode: "pentest",
     risk: "High",
     execution: "simulation",
@@ -80,25 +80,11 @@ export const CIPHER_TOOLS: CipherTool[] = [
     tags: ["vip", "pentest"],
   },
   {
-    id: "subdomain_graph",
-    name: "Subdomain Visualizer",
-    category: "VIP / Elite Ops",
-    description: "Live radial graph of subdomains discovered via certificate transparency.",
-    description_fa: "نمایشگر گرافیکی ساب‌دامین",
-    mode: "osint",
-    risk: "Low",
-    execution: "real",
-    icon: "Share2",
-    command: "subgraph",
-    estDuration: 12,
-    tags: ["vip", "osint"],
-  },
-  {
     id: "vuln_scanner",
     name: "Vulnerability Matrix",
     category: "VIP / Elite Ops",
     description: "Heuristic vulnerability scanner with severity scoring and remediation.",
-    description_fa: "ماتریس آسیب‌پذیری",
+    description_fa: "Ù…Ø§ØªØ±ÛŒØ³ Ø¢Ø³ÛŒØ¨â€ŒÙ¾Ø°ÛŒØ±ÛŒ",
     mode: "pentest",
     risk: "High",
     execution: "simulation",
@@ -111,8 +97,8 @@ export const CIPHER_TOOLS: CipherTool[] = [
     id: "cipher_encoder",
     name: "Cipher Encoder",
     category: "Encoding / Decoding",
-    description: "Base64, Hex, URL, ROT13, Binary — bidirectional with auto-detect.",
-    description_fa: "رمزنگار چندالگوریتمی",
+    description: "Base64, Hex, URL, ROT13, Binary â€” bidirectional with auto-detect.",
+    description_fa: "Ø±Ù…Ø²Ù†Ú¯Ø§Ø± Ú†Ù†Ø¯Ø§Ù„Ú¯ÙˆØ±ÛŒØªÙ…ÛŒ",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -126,7 +112,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "Password Auditor",
     category: "Password Attacks",
     description: "Strength scoring, entropy analysis, crack-time estimation.",
-    description_fa: "ممیزی قدرت گذرواژه",
+    description_fa: "Ù…Ù…ÛŒØ²ÛŒ Ù‚Ø¯Ø±Øª Ú¯Ø°Ø±ÙˆØ§Ú˜Ù‡",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -136,13 +122,13 @@ export const CIPHER_TOOLS: CipherTool[] = [
     tags: ["vip", "util"],
   },
 
-  // ── Domain ─────────────────────────────────────────────────
+  // â”€â”€ Domain â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: "whois",
     name: "WHOIS Lookup",
     category: "Domain Name",
     description: "Registrar, registration dates, name servers, contact info.",
-    description_fa: "اطلاعات ثبت دامنه",
+    description_fa: "Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ø«Ø¨Øª Ø¯Ø§Ù…Ù†Ù‡",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -156,7 +142,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "DNS Enumeration",
     category: "Domain Name",
     description: "A, AAAA, MX, TXT, NS, CNAME, SOA records with TTL.",
-    description_fa: "استخراج رکوردهای DNS",
+    description_fa: "Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ø±Ú©ÙˆØ±Ø¯Ù‡Ø§ÛŒ DNS",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -166,25 +152,11 @@ export const CIPHER_TOOLS: CipherTool[] = [
     tags: ["osint", "dns"],
   },
   {
-    id: "subdomains",
-    name: "Subdomain Finder",
-    category: "Domain Name",
-    description: "Certificate Transparency log enumeration via crt.sh.",
-    description_fa: "کشف ساب‌دامین",
-    mode: "osint",
-    risk: "Low",
-    execution: "real",
-    icon: "Network",
-    command: "subdomains",
-    estDuration: 8,
-    tags: ["osint", "dns"],
-  },
-  {
     id: "ssl_info",
     name: "SSL/TLS Inspector",
     category: "Domain Name",
     description: "Certificate chain, validity, issuer, SANs, TLS version.",
-    description_fa: "بررسی گواهی SSL",
+    description_fa: "Ø¨Ø±Ø±Ø³ÛŒ Ú¯ÙˆØ§Ù‡ÛŒ SSL",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -198,7 +170,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "Wayback Machine",
     category: "Archives",
     description: "Historical snapshots of a URL from archive.org.",
-    description_fa: "نسخه‌های آرشیوی",
+    description_fa: "Ù†Ø³Ø®Ù‡â€ŒÙ‡Ø§ÛŒ Ø¢Ø±Ø´ÛŒÙˆÛŒ",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -208,13 +180,13 @@ export const CIPHER_TOOLS: CipherTool[] = [
     tags: ["osint", "archive"],
   },
 
-  // ── IP ─────────────────────────────────────────────────────
+  // â”€â”€ IP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: "ip_info",
     name: "IP Intelligence",
     category: "IP & MAC Address",
     description: "Geolocation, ASN, ISP, organization for IPv4/IPv6.",
-    description_fa: "اطلاعات هوشمند IP",
+    description_fa: "Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ù‡ÙˆØ´Ù…Ù†Ø¯ IP",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -223,28 +195,13 @@ export const CIPHER_TOOLS: CipherTool[] = [
     estDuration: 2,
     tags: ["osint", "ip"],
   },
-  {
-    id: "port_scan",
-    name: "Port Scanner",
-    category: "Active Scanning",
-    description: "TCP socket scan of 22 common ports with service detection.",
-    description_fa: "اسکنر پورت",
-    mode: "pentest",
-    risk: "Medium",
-    execution: "real",
-    icon: "Radar",
-    command: "portscan",
-    estDuration: 15,
-    tags: ["pentest", "recon"],
-  },
-
-  // ── Web Recon ──────────────────────────────────────────────
+  // â”€â”€ Web Recon â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: "http_headers",
     name: "HTTP Headers",
     category: "Web Recon",
     description: "Response headers + security-header audit (CSP, HSTS, etc.).",
-    description_fa: "تحلیل هدرهای HTTP",
+    description_fa: "ØªØ­Ù„ÛŒÙ„ Ù‡Ø¯Ø±Ù‡Ø§ÛŒ HTTP",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -258,7 +215,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "Tech Fingerprint",
     category: "Web Recon",
     description: "Detect CMS, frameworks, analytics, JS libraries.",
-    description_fa: "تشخیص پشته فناوری",
+    description_fa: "ØªØ´Ø®ÛŒØµ Ù¾Ø´ØªÙ‡ ÙÙ†Ø§ÙˆØ±ÛŒ",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -272,7 +229,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "URL Threat Analyzer",
     category: "Cyber Threat Intel",
     description: "Heuristic phishing/redirect risk scoring for a URL.",
-    description_fa: "تحلیل تهدید URL",
+    description_fa: "ØªØ­Ù„ÛŒÙ„ ØªÙ‡Ø¯ÛŒØ¯ URL",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -286,7 +243,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "CVE Search",
     category: "Cyber Threat Intel",
     description: "Search public CVE database by keyword or product.",
-    description_fa: "جستجوی CVE",
+    description_fa: "Ø¬Ø³ØªØ¬ÙˆÛŒ CVE",
     mode: "osint",
     risk: "Low",
     execution: "real",
@@ -296,13 +253,13 @@ export const CIPHER_TOOLS: CipherTool[] = [
     tags: ["osint", "cve"],
   },
 
-  // ── Pentest ────────────────────────────────────────────────
+  // â”€â”€ Pentest â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: "wafw00f",
     name: "WAF Detector",
     category: "Web Recon",
     description: "Identify Web Application Firewalls protecting a target.",
-    description_fa: "تشخیص فایروال وب",
+    description_fa: "ØªØ´Ø®ÛŒØµ ÙØ§ÛŒØ±ÙˆØ§Ù„ ÙˆØ¨",
     mode: "pentest",
     risk: "Medium",
     execution: "cli",
@@ -316,7 +273,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "Directory Brute",
     category: "Active Scanning",
     description: "Path discovery using a built-in wordlist (24 common paths).",
-    description_fa: "کشف مسیرهای مخفی",
+    description_fa: "Ú©Ø´Ù Ù…Ø³ÛŒØ±Ù‡Ø§ÛŒ Ù…Ø®ÙÛŒ",
     mode: "pentest",
     risk: "Medium",
     execution: "simulation",
@@ -330,7 +287,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "SQLi Probe",
     category: "Exploitation",
     description: "Error-based & boolean-based SQL injection detector (safe mode).",
-    description_fa: "کاوشگر تزریق SQL",
+    description_fa: "Ú©Ø§ÙˆØ´Ú¯Ø± ØªØ²Ø±ÛŒÙ‚ SQL",
     mode: "pentest",
     risk: "High",
     execution: "simulation",
@@ -344,7 +301,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "XSS Probe",
     category: "Exploitation",
     description: "Reflected & DOM-based XSS detection with payload sandboxing.",
-    description_fa: "کاوشگر XSS",
+    description_fa: "Ú©Ø§ÙˆØ´Ú¯Ø± XSS",
     mode: "pentest",
     risk: "High",
     execution: "simulation",
@@ -358,7 +315,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "Hash Cracker",
     category: "Password Attacks",
     description: "Dictionary attack on MD5/SHA1/SHA256 with 60-word built-in list.",
-    description_fa: "شکستن هش",
+    description_fa: "Ø´Ú©Ø³ØªÙ† Ù‡Ø´",
     mode: "pentest",
     risk: "Medium",
     execution: "real",
@@ -368,13 +325,13 @@ export const CIPHER_TOOLS: CipherTool[] = [
     tags: ["pentest", "password"],
   },
 
-  // ── API-key required ───────────────────────────────────────
+  // â”€â”€ API-key required â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: "shodan",
     name: "Shodan Search",
     category: "Cyber Threat Intel",
     description: "Search engine for internet-connected devices (requires API key).",
-    description_fa: "موتور جستجوی دستگاه‌ها",
+    description_fa: "Ù…ÙˆØªÙˆØ± Ø¬Ø³ØªØ¬ÙˆÛŒ Ø¯Ø³ØªÚ¯Ø§Ù‡â€ŒÙ‡Ø§",
     mode: "osint",
     risk: "Low",
     execution: "api-key",
@@ -389,7 +346,7 @@ export const CIPHER_TOOLS: CipherTool[] = [
     name: "VirusTotal",
     category: "Cyber Threat Intel",
     description: "Multi-engine malware & reputation check (requires API key).",
-    description_fa: "بررسی چندموتوره بدافزار",
+    description_fa: "Ø¨Ø±Ø±Ø³ÛŒ Ú†Ù†Ø¯Ù…ÙˆØªÙˆØ±Ù‡ Ø¨Ø¯Ø§ÙØ²Ø§Ø±",
     mode: "osint",
     risk: "Low",
     execution: "api-key",
@@ -416,7 +373,7 @@ export const CIPHER_CATEGORIES: ToolCategory[] = [
   "Archives",
 ];
 
-// ── Live event feed templates ─────────────────────────────────
+// â”€â”€ Live event feed templates â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const EVENT_TEMPLATES: Array<{
   type: "domain" | "breach" | "dns" | "leak" | "port" | "cve";
   label: string;
@@ -427,29 +384,29 @@ export const EVENT_TEMPLATES: Array<{
   { type: "domain", label: "Subdomain Found", detail: "mail.target-corp.com", severity: "info" },
   { type: "domain", label: "Subdomain Found", detail: "admin.target-corp.com", severity: "warning" },
   { type: "breach", label: "Data Breach", detail: "user@target-corp.com in 3 leaks", severity: "critical" },
-  { type: "dns", label: "DNS Record", detail: "A → 203.0.113.42", severity: "info" },
-  { type: "dns", label: "DNS Record", detail: "MX → 10 mail.target-corp.com", severity: "info" },
+  { type: "dns", label: "DNS Record", detail: "A â†’ 203.0.113.42", severity: "info" },
+  { type: "dns", label: "DNS Record", detail: "MX â†’ 10 mail.target-corp.com", severity: "info" },
   { type: "leak", label: "Credential Leak", detail: "admin:5f4dcc3b5aa765d61d8327deb882cf99", severity: "critical" },
-  { type: "port", label: "Open Port", detail: "443/tcp — HTTPS (Cloudflare)", severity: "success" },
-  { type: "port", label: "Open Port", detail: "22/tcp — SSH (OpenSSH 8.9p1)", severity: "warning" },
-  { type: "cve", label: "CVE Match", detail: "CVE-2024-3094 — XZ Utils backdoor", severity: "critical" },
-  { type: "cve", label: "CVE Match", detail: "CVE-2023-44487 — HTTP/2 Rapid Reset", severity: "warning" },
-  { type: "leak", label: "S3 Bucket", detail: "target-corp-backups — public read", severity: "critical" },
+  { type: "port", label: "Open Port", detail: "443/tcp â€” HTTPS (Cloudflare)", severity: "success" },
+  { type: "port", label: "Open Port", detail: "22/tcp â€” SSH (OpenSSH 8.9p1)", severity: "warning" },
+  { type: "cve", label: "CVE Match", detail: "CVE-2024-3094 â€” XZ Utils backdoor", severity: "critical" },
+  { type: "cve", label: "CVE Match", detail: "CVE-2023-44487 â€” HTTP/2 Rapid Reset", severity: "warning" },
+  { type: "leak", label: "S3 Bucket", detail: "target-corp-backups â€” public read", severity: "critical" },
 ];
 
-// ── Terminal log lines for streaming simulation ──────────────
+// â”€â”€ Terminal log lines for streaming simulation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const TERMINAL_SCRIPTS: Record<string, string[]> = {
   auto_recon: [
     "[*] Initializing Auto-Recon engine v3.2",
     "[*] Target locked: ${target}",
-    "[+] WHOIS query dispatched → registrar: GoDaddy.com, LLC",
+    "[+] WHOIS query dispatched â†’ registrar: GoDaddy.com, LLC",
     "[+] DNS resolution: A=203.0.113.42, MX=mail.${target}",
-    "[+] Subdomain enumeration via crt.sh → 14 hosts discovered",
+    "[+] Subdomain enumeration via crt.sh â†’ 14 hosts discovered",
     "[!] Exposed dev environment: dev.${target}:8080",
     "[+] Port scan complete: 22/tcp, 80/tcp, 443/tcp, 8080/tcp",
-    "[+] TLS cert valid — issuer: Let's Encrypt, expires in 89 days",
+    "[+] TLS cert valid â€” issuer: Let's Encrypt, expires in 89 days",
     "[*] Generating attack-surface report...",
-    "[+] Recon finished in 24.3s — 4 high-value findings",
+    "[+] Recon finished in 24.3s â€” 4 high-value findings",
   ],
   port_scan: [
     "[*] Starting Nmap-like scan against ${target}",
@@ -459,7 +416,7 @@ export const TERMINAL_SCRIPTS: Record<string, string[]> = {
     "[+] 443/tcp  open  https      nginx 1.24.0",
     "[+] 8080/tcp open  http-proxy",
     "[!] 3306/tcp filtered mysql",
-    "[+] Scan complete in 14.8s — 4 open, 1 filtered",
+    "[+] Scan complete in 14.8s â€” 4 open, 1 filtered",
   ],
   vuln_scanner: [
     "[*] Spider: crawling ${target} (depth=3, max=200 pages)",
@@ -485,7 +442,7 @@ export const TERMINAL_SCRIPTS: Record<string, string[]> = {
   ],
 };
 
-// ── Mock scan history ────────────────────────────────────────
+// â”€â”€ Mock scan history â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export interface ScanHistoryEntry {
   id: string;
   tool: string;
@@ -500,25 +457,23 @@ export interface ScanHistoryEntry {
 export const SCAN_HISTORY: ScanHistoryEntry[] = [
   { id: "SCN-7842", tool: "Auto Recon Engine", target: "acme-corp.io", status: "completed", risk: "High", duration: 24.3, timestamp: "2026-11-09 09:42:11", findings: 8 },
   { id: "SCN-7841", tool: "Vulnerability Matrix", target: "shop.example.com", status: "completed", risk: "Critical", duration: 58.7, timestamp: "2026-11-09 09:31:54", findings: 4 },
-  { id: "SCN-7840", tool: "Subdomain Finder", target: "target-corp.com", status: "completed", risk: "Low", duration: 8.1, timestamp: "2026-11-09 09:18:22", findings: 14 },
-  { id: "SCN-7839", tool: "Port Scanner", target: "203.0.113.42", status: "completed", risk: "Medium", duration: 14.8, timestamp: "2026-11-09 08:55:01", findings: 4 },
   { id: "SCN-7838", tool: "SQLi Probe", target: "testphp.vulnweb.com", status: "failed", risk: "High", duration: 4.2, timestamp: "2026-11-09 08:41:13", findings: 0 },
   { id: "SCN-7837", tool: "WHOIS Lookup", target: "example.org", status: "completed", risk: "Low", duration: 1.8, timestamp: "2026-11-09 08:30:00", findings: 1 },
   { id: "SCN-7836", tool: "Hash Cracker", target: "5f4dcc3b5aa765d61d8327deb882cf99", status: "completed", risk: "Medium", duration: 0.4, timestamp: "2026-11-08 22:14:47", findings: 1 },
   { id: "SCN-7835", tool: "Wayback Machine", target: "archive.example.com", status: "completed", risk: "Low", duration: 4.7, timestamp: "2026-11-08 21:58:30", findings: 23 },
 ];
 
-// ── Entity graph for workspace ───────────────────────────────
+// â”€â”€ Entity graph for workspace â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const ENTITY_GRAPH = {
   nodes: [
-    { id: "root", label: "target-corp.com", type: "domain", color: "#06B6D4", info: "Primary target domain — registered 2014-03-12 via GoDaddy" },
-    { id: "ip", label: "203.0.113.42", type: "ip", color: "#10B981", info: "Resolved A record — ISP: Cloudflare, ASN: 13335" },
-    { id: "sub1", label: "api.target-corp.com", type: "subdomain", color: "#A78BFA", info: "REST API endpoint — versioned /v1, /v2" },
-    { id: "sub2", label: "admin.target-corp.com", type: "subdomain", color: "#F43F5E", info: "Admin panel — exposed, no auth gating" },
-    { id: "sub3", label: "mail.target-corp.com", type: "subdomain", color: "#A78BFA", info: "Mail server — Postfix 3.7" },
-    { id: "sub4", label: "dev.target-corp.com", type: "subdomain", color: "#F59E0B", info: "Dev environment — debug mode enabled" },
+    { id: "root", label: "target-corp.com", type: "domain", color: "#06B6D4", info: "Primary target domain â€” registered 2014-03-12 via GoDaddy" },
+    { id: "ip", label: "203.0.113.42", type: "ip", color: "#10B981", info: "Resolved A record â€” ISP: Cloudflare, ASN: 13335" },
+    { id: "sub1", label: "api.target-corp.com", type: "subdomain", color: "#A78BFA", info: "REST API endpoint â€” versioned /v1, /v2" },
+    { id: "sub2", label: "admin.target-corp.com", type: "subdomain", color: "#F43F5E", info: "Admin panel â€” exposed, no auth gating" },
+    { id: "sub3", label: "mail.target-corp.com", type: "subdomain", color: "#A78BFA", info: "Mail server â€” Postfix 3.7" },
+    { id: "sub4", label: "dev.target-corp.com", type: "subdomain", color: "#F59E0B", info: "Dev environment â€” debug mode enabled" },
     { id: "email", label: "admin@target-corp.com", type: "email", color: "#06B6D4", info: "Found in 3 data breaches" },
-    { id: "cve", label: "CVE-2024-3094", type: "cve", color: "#F43F5E", info: "XZ Utils backdoor — critical severity" },
+    { id: "cve", label: "CVE-2024-3094", type: "cve", color: "#F43F5E", info: "XZ Utils backdoor â€” critical severity" },
   ],
   links: [
     { source: "root", target: "ip" },
@@ -531,17 +486,17 @@ export const ENTITY_GRAPH = {
   ],
 };
 
-// ── Threat intel feed ────────────────────────────────────────
+// â”€â”€ Threat intel feed â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const THREAT_INTEL = [
-  { type: "Open Port", severity: "Medium" as const, detail: "Port 22/tcp — SSH exposed to internet" },
+  { type: "Open Port", severity: "Medium" as const, detail: "Port 22/tcp â€” SSH exposed to internet" },
   { type: "Data Breach", severity: "Critical" as const, detail: "admin@target-corp.com found in 3 leaks (Collection #1, LinkedIn, Dropbox)" },
-  { type: "Exposed Admin", severity: "Critical" as const, detail: "admin.target-corp.com — no rate limiting, weak password policy" },
-  { type: "Dev Environment", severity: "High" as const, detail: "dev.target-corp.com — debug mode, stack traces exposed" },
+  { type: "Exposed Admin", severity: "Critical" as const, detail: "admin.target-corp.com â€” no rate limiting, weak password policy" },
+  { type: "Dev Environment", severity: "High" as const, detail: "dev.target-corp.com â€” debug mode, stack traces exposed" },
   { type: "Missing Headers", severity: "Medium" as const, detail: "CSP, HSTS, X-Frame-Options all absent" },
-  { type: "Outdated Software", severity: "High" as const, detail: "nginx 1.18.0 — 4 known CVEs" },
+  { type: "Outdated Software", severity: "High" as const, detail: "nginx 1.18.0 â€” 4 known CVEs" },
 ];
 
-// ── Timeline ─────────────────────────────────────────────────
+// â”€â”€ Timeline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const TIMELINE = [
   { date: "2026-11-09", event: "Live scan initiated", source: "CIPHER Engine" },
   { date: "2026-11-02", event: "SSL certificate renewed", source: "CT Logs" },
@@ -550,9 +505,13 @@ export const TIMELINE = [
   { date: "2014-03-12", event: "Domain originally registered", source: "WHOIS" },
 ];
 
-// ── Geo markers ──────────────────────────────────────────────
+// â”€â”€ Geo markers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const GEO_MARKERS = [
   { city: "San Francisco", country: "USA", ip: "203.0.113.42", lat: 37.77, lng: -122.41, label: "Primary" },
   { city: "Frankfurt", country: "Germany", ip: "198.51.100.7", lat: 50.11, lng: 8.68, label: "Mirror" },
   { city: "Singapore", country: "SG", ip: "203.0.113.99", lat: 1.35, lng: 103.81, label: "CDN edge" },
 ];
+
+const ALLOWED_TOOL_IDS = new Set<string>(["whois", "dns", "port_scan", "subdomains"]);
+export const ACTIVE_CIPHER_TOOLS = CIPHER_TOOLS.filter((t) => ALLOWED_TOOL_IDS.has(t.id));
+

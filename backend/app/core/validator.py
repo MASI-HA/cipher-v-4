@@ -40,7 +40,8 @@ PRIVATE_IPV4_NETWORKS = (
 def _is_private_or_reserved(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     """Returns True for any non-public, non-globally-routable address."""
     return bool(
-        ip.is_private
+        not ip.is_global
+        or ip.is_private
         or ip.is_loopback
         or ip.is_link_local
         or ip.is_multicast

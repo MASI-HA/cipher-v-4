@@ -23,6 +23,7 @@ async def register(payload: UserCreate, db: DbSession, request: Request) -> User
         request=request,
         summary=f"New user registered: {user_out.email}",
     )
+    await db.commit()
     return user_out
 
 
@@ -30,13 +31,16 @@ async def register(payload: UserCreate, db: DbSession, request: Request) -> User
 async def login(payload: UserLogin, db: DbSession, request: Request) -> TokenPair:
     service = AuthService(db)
     pair = await service.login(payload.email, payload.password)
+    await db.commit()
     return pair
 
 
 @router.post("/refresh", response_model=TokenPair)
 async def refresh(payload: TokenRefreshRequest, db: DbSession) -> TokenPair:
     service = AuthService(db)
-    return await service.refresh(payload.refresh_token)
+    pair = await service.refresh(payload.refresh_token)
+    await db.commit()
+    return pair
 
 
 @router.get("/me", response_model=UserOut)

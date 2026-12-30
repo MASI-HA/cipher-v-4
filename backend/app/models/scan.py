@@ -34,7 +34,7 @@ class Scan(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     resolved_ips: Mapped[list[str]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), default=list, server_default="[]")
     argv: Mapped[list[str]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), default=list, server_default="[]")
     status: Mapped[ScanStatus] = mapped_column(
-        Enum(ScanStatus, name="scan_status"),
+        Enum(ScanStatus, values_callable=lambda e: [m.value for m in e], name="scan_status"),
         nullable=False,
         default=ScanStatus.QUEUED,
         server_default=ScanStatus.QUEUED.value,

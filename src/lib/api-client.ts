@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   MissionContract,
   ReportSnapshot,
   RunContract,
@@ -54,7 +54,7 @@ export interface ScanCreateResponse {
 
 const RAW_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ||
-  "http://127.0.0.1:8000";
+  "http://127.0.0.1:8001";
 const API_V1_BASE = RAW_BASE.endsWith("/api/v1")
   ? RAW_BASE
   : `${RAW_BASE}/api/v1`;
@@ -129,11 +129,22 @@ export async function apiRequest<T>(
   }
 }
 
+const UI_TO_BACKEND_TOOL: Record<string, string> = {
+  whois: "whois",
+  dns: "dig",
+  port_scan: "nmap",
+  subdomains: "subfinder",
+};
+
 export function createScan(payload: CreateScanPayload, token?: string | null) {
+  const normalizedPayload: CreateScanPayload = {
+    ...payload,
+    tool: UI_TO_BACKEND_TOOL[payload.tool] ?? payload.tool,
+  };
   return apiRequest<ScanCreateResponse | null>("/scans", null, {
     method: "POST",
     token,
-    body: payload,
+    body: normalizedPayload,
     timeoutMs: 12000,
   });
 }
@@ -227,3 +238,4 @@ export async function fetchHealthReady(): Promise<
     clearTimeout(timer);
   }
 }
+

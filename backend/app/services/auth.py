@@ -1,4 +1,4 @@
-"""Authentication use cases: register, login, refresh, me."""
+﻿"""Authentication use cases: register, login, refresh, me."""
 from __future__ import annotations
 
 import logging
@@ -14,8 +14,12 @@ from app.repositories.user import UserRepository
 from app.schemas.auth import TokenPair, UserCreate, UserOut
 
 logger = logging.getLogger("cipher.auth")
+
+
 def get_runtime_settings():
     return get_settings()
+
+
 class AuthService:
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
@@ -28,6 +32,8 @@ class AuthService:
             hashed_password=hashed,
             full_name=payload.full_name,
         )
+        await self._db.commit()
+        await self._db.refresh(user)
         logger.info("user_registered user_id=%s email=%s", user.id, user.email)
         return UserOut.model_validate(user)
 
@@ -74,6 +80,7 @@ class AuthService:
             algorithm=get_runtime_settings().JWT_ALGORITHM,
         )
         await self._users.update_refresh_jti(user, jti=_extract_jti(refresh))
+        await self._db.commit()
         return TokenPair(
             access_token=access,
             refresh_token=refresh,

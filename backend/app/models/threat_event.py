@@ -28,7 +28,7 @@ class ThreatEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     kind: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     severity: Mapped[EventSeverity] = mapped_column(
-        Enum(EventSeverity, name="event_severity"),
+        Enum(EventSeverity, values_callable=lambda e: [m.value for m in e], name="event_severity"),
         nullable=False,
         default=EventSeverity.INFO,
         server_default=EventSeverity.INFO.value,

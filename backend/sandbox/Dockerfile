@@ -1,7 +1,5 @@
 FROM kalilinux/kali-rolling:latest
 
-# Install the real security tools the platform invokes.
-# Each binary must exist on PATH so the sandbox's argv-only exec succeeds.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       nmap \
@@ -18,19 +16,25 @@ RUN apt-get update \
       curl \
  && rm -rf /var/lib/apt/lists/*
 
-# Create a non-root operator with a writable HOME for tool caches.
+# سازگاری نام باینری httpx برای adapter
+RUN which httpx && ln -sf $(which httpx) /usr/local/bin/pd-httpx || true
+
 RUN useradd --create-home --shell /bin/false --uid 1000 cipher
 
-# Default working directory for scans (writable tmpfs mount at runtime).
 WORKDIR /work
 USER 1000:1000
 
-# Sanity check: every tool must be on PATH.
+# به‌روزرسانی templates هسته‌ها (با root موقت)
+USER root
+RUN nuclei -update-templates || true
+USER 1000:1000
+
+# بررسی وجود ابزارها
 RUN nmap --version > /dev/null \
  && nuclei --version > /dev/null \
  && sqlmap --version > /dev/null \
  && subfinder -version > /dev/null \
- && httpx -version > /dev/null \
+ && (httpx -version > /dev/null || pd-httpx -version > /dev/null) \
  && whois --version > /dev/null \
  && dig -v > /dev/null \
  && theHarvester -h > /dev/null 2>&1 || true \

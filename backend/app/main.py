@@ -85,7 +85,6 @@ def create_app() -> FastAPI:
         auth_router,
         scans_router,
         events_router,
-        terminal_router,
         tools_router,
         audit_router,
     ):
@@ -106,3 +105,11 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
+
+@app.get("/health")
+async def health_live():
+    return {"status": "ok"}
+
+@app.get("/health/ready")
+async def health_ready():
+    return {"status": "ready"}

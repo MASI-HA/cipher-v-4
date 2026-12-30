@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import { normalizeBackendTool } from "@/lib/supported-tools";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -10,7 +11,7 @@ import {
   Terminal,
   Wrench,
 } from "lucide-react";
-import { CIPHER_TOOLS, type CipherTool } from "@/lib/cipher-data";
+import { ACTIVE_CIPHER_TOOLS, type CipherTool } from "@/lib/cipher-data";
 import { useCipherStore, type CipherView } from "@/lib/cipher-store";
 
 interface WorkspaceStoreSlice {
@@ -42,7 +43,7 @@ function getAuthToken(): string | null {
 
 export function WorkspaceView() {
   const store = useCipherStore() as unknown as WorkspaceStoreSlice;
-  const initialTool = store.selectedTool ?? CIPHER_TOOLS[0];
+  const initialTool = store.selectedTool ?? ACTIVE_CIPHER_TOOLS[0];
 
   const [toolId, setToolId] = useState<string>(initialTool?.id ?? "");
   const [target, setTarget] = useState<string>("edge-gateway.internal");
@@ -65,7 +66,7 @@ export function WorkspaceView() {
   const pollRef = useRef<number | null>(null);
 
   const activeTool = useMemo(
-    () => CIPHER_TOOLS.find((t) => t.id === toolId) ?? initialTool,
+    () => ACTIVE_CIPHER_TOOLS.find((t) => t.id === toolId) ?? initialTool,
     [toolId, initialTool],
   );
 
@@ -109,9 +110,7 @@ export function WorkspaceView() {
     setActiveScanId(scanId);
 
     const token = getAuthToken();
-    const streamUrl = `${API_BASE}/api/v1/scans/${encodeURIComponent(scanId)}/stream${
-      token ? `?token=${encodeURIComponent(token)}` : ""
-    }`;
+    const streamUrl = `${API_BASE}/api/v1/scans/${encodeURIComponent(scanId)}/stream`;
 
     const es = new EventSource(streamUrl);
     sourceRef.current = es;
@@ -161,6 +160,7 @@ export function WorkspaceView() {
           const scan = (await res.json()) as {
             status?: string;
             error?: string | null;
+            stdout?: string;
           };
           if (
             scan.status === "completed" ||
@@ -173,6 +173,7 @@ export function WorkspaceView() {
                 ? `Scan ${scan.status}: ${scan.error}`
                 : `Scan ${scan.status}.`,
             );
+            if (scan.stdout) appendLog("INFO", scan.stdout);
             setRunning(false);
             cleanupStream();
           }
@@ -203,7 +204,7 @@ export function WorkspaceView() {
         method: "POST",
         headers,
         body: JSON.stringify({
-          tool: moduleName,
+          tool: normalizeBackendTool(moduleName),
           target: cleanTarget,
           profile,
         }),
@@ -257,7 +258,7 @@ export function WorkspaceView() {
             </h1>
             <p className="text-xs text-slate-400">
               Interactive target execution, parameter tuning & live console
-              {activeScanId ? ` · scan ${activeScanId.slice(0, 8)}` : ""}
+              {activeScanId ? ` Â· scan ${activeScanId.slice(0, 8)}` : ""}
             </p>
           </div>
         </div>
@@ -284,7 +285,7 @@ export function WorkspaceView() {
               onChange={(e) => setToolId(e.target.value)}
               className="h-9 w-full rounded-lg border border-white/10 bg-[#050911] px-3 text-xs text-slate-100 outline-none focus:border-cyan-400/45"
             >
-              {CIPHER_TOOLS.map((t) => (
+              {ACTIVE_CIPHER_TOOLS.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
@@ -428,3 +429,10 @@ export function WorkspaceView() {
     </div>
   );
 }
+
+
+
+
+
+
+

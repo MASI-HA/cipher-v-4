@@ -1,0 +1,15 @@
+﻿services:
+  backend:
+    build: ./backend
+    container_name: cipher-backend
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:////data/cipher.db
+    volumes:
+      - cipher_data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  cipher_data:

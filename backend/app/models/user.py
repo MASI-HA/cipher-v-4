@@ -1,4 +1,4 @@
-"""User account + refresh-token JTI rotation table."""
+﻿"""User account + refresh-token JTI rotation table."""
 from __future__ import annotations
 
 import enum
@@ -24,7 +24,11 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     role: Mapped[UserRole] = mapped_column(
-        Enum(UserRole, name="user_role"),
+        Enum(
+            UserRole,
+            name="user_role",
+            values_callable=lambda enum_cls: [e.value for e in enum_cls],
+        ),
         nullable=False,
         default=UserRole.OPERATOR,
         server_default=UserRole.OPERATOR.value,

@@ -28,6 +28,8 @@ class ScanCreate(BaseModel):
     @field_validator("argv")
     @classmethod
     def _validate_argv(cls, v: list[str]) -> list[str]:
+        if v:
+            raise ValueError("Custom argv is disabled.")
         for arg in v:
             if not isinstance(arg, str):
                 raise ValueError("All argv entries must be strings (no shell expansion).")

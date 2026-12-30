@@ -3,7 +3,6 @@
 import { Suspense, lazy, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCipherStore } from "@/lib/cipher-store";
-import { useMediaQuery } from "@/lib/cipher-hooks";
 import { CipherSidebar } from "./sidebar";
 import { MobileNav } from "./mobile-nav";
 import { CipherTopBar } from "./top-bar";
@@ -57,7 +56,6 @@ function ViewLoader() {
 
 export function AppShell() {
   const { view } = useCipherStore();
-  const isDesktop = useMediaQuery("(min-width: 768px)");
 
   const ActiveView = useMemo(() => {
     switch (view) {
@@ -82,9 +80,9 @@ export function AppShell() {
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden bg-[#05080e] text-slate-100">
-      {isDesktop && <CipherSidebar />}
+      <CipherSidebar />
 
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-2.5 p-2.5 sm:p-3">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-2.5 p-2.5 pb-20 sm:p-3 md:pb-3">
         <div className="soc-panel rounded-xl border border-white/10 bg-[#080d14]/85 backdrop-blur-xl">
           <CipherTopBar />
         </div>
@@ -110,7 +108,7 @@ export function AppShell() {
           </AnimatePresence>
         </div>
 
-        {!isDesktop && <MobileNav />}
+        <MobileNav />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-"""FastAPI dependency providers: DB session, current user, audit context."""
+﻿"""FastAPI dependency providers: DB session, current user, audit context."""
 from __future__ import annotations
 
 import uuid
@@ -14,12 +14,20 @@ from app.db.session import SessionLocal
 from app.models.user import User, UserRole
 from app.models.audit_log import AuditLog
 
+
 def get_runtime_settings():
     return get_settings()
+
+
 async def get_db() -> AsyncSession:
-    """Yield a session bound to the request lifecycle (no manual commit)."""
+    """Yield a session; commit on success, rollback on error."""
     async with SessionLocal() as session:
-        yield session
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
 
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
