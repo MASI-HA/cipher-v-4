@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
-import { Suspense, lazy, useMemo } from "react";
+import { Suspense, lazy, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCipherStore } from "@/lib/cipher-store";
 import { CipherSidebar } from "./sidebar";
+import { IntroSequence } from "@/components/cipher/intro-sequence";
 import { MobileNav } from "./mobile-nav";
 import { CipherTopBar } from "./top-bar";
 
@@ -55,7 +56,15 @@ function ViewLoader() {
 }
 
 export function AppShell() {
-  const { view } = useCipherStore();
+  const store = useCipherStore() as {
+    view: string;
+    setView?: (nextView: string) => void;
+    threatsCount?: number;
+  };
+  const { view, setView, threatsCount } = store;
+
+  const [introDone, setIntroDone] = useState(false);
+  const [introSession, setIntroSession] = useState(0);
 
   const ActiveView = useMemo(() => {
     switch (view) {
@@ -78,13 +87,46 @@ export function AppShell() {
     }
   }, [view]);
 
+  const replayIntro = () => {
+    setIntroDone(false);
+    setIntroSession((n) => n + 1);
+  };
+
   return (
     <div className="relative flex h-screen w-full overflow-hidden bg-[#05080e] text-slate-100">
+      <AnimatePresence>
+        {!introDone && (
+          <motion.div
+            key={`intro-${introSession}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-50"
+          >
+            <IntroSequence
+              forceShow={introSession > 0}
+              onComplete={() => setIntroDone(true)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <CipherSidebar />
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-2.5 p-2.5 pb-20 sm:p-3 md:pb-3">
-        <div className="soc-panel rounded-xl border border-white/10 bg-[#080d14]/85 backdrop-blur-xl">
-          <CipherTopBar />
+        <div className="soc-panel flex items-center gap-2 rounded-xl border border-white/10 bg-[#080d14]/85 pr-2 backdrop-blur-xl">
+          <div className="min-w-0 flex-1">
+            <CipherTopBar />
+          </div>
+          <button
+            type="button"
+            onClick={replayIntro}
+            title="Replay boot intro"
+            className="shrink-0 rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[11px] text-emerald-200 transition hover:bg-emerald-500/20"
+          >
+            Intro
+          </button>
         </div>
 
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[#060a11]/80">
@@ -108,7 +150,11 @@ export function AppShell() {
           </AnimatePresence>
         </div>
 
-        <MobileNav />
+        <MobileNav
+          view={view as never}
+          setView={(setView ?? (() => {})) as never}
+          threatsCount={threatsCount ?? 0}
+        />
       </div>
     </div>
   );
