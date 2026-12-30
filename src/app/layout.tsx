@@ -1,3 +1,4 @@
+﻿import "@/styles/cipher-responsive.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -25,9 +26,7 @@ export const metadata: Metadata = {
     "Reconnaissance",
   ],
   authors: [{ name: "CIPHER Platform" }],
-  icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
-  },
+  icons: { icon: [{ url: '/icon', type: 'image/png' }], apple: [{ url: '/apple-icon', type: 'image/png' }] },
   openGraph: {
     title: "CIPHER — Cyber Intelligence Platform",
     description:
@@ -52,3 +51,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+
