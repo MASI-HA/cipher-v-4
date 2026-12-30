@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { extractRunOutput } from "@/lib/run-output";
 import { normalizeBackendTool } from "@/lib/supported-tools";
 
@@ -47,7 +47,7 @@ export function WorkspaceView() {
   const initialTool = store.selectedTool ?? ACTIVE_CIPHER_TOOLS[0];
 
   const [toolId, setToolId] = useState<string>(initialTool?.id ?? "");
-  const [target, setTarget] = useState<string>("edge-gateway.internal");
+  const [target, setTarget] = useState<string>("8.8.8.8");
   const [profile, setProfile] = useState<"stealth" | "standard" | "deep">(
     "standard",
   );
@@ -264,7 +264,7 @@ export function WorkspaceView() {
             </h1>
             <p className="text-xs text-slate-400">
               Interactive target execution, parameter tuning & live console
-              {activeScanId ? ` Â· scan ${activeScanId.slice(0, 8)}` : ""}
+              {activeScanId ? ` · scan ${activeScanId.slice(0, 8)}` : ""}
             </p>
           </div>
         </div>
@@ -435,6 +435,7 @@ export function WorkspaceView() {
     </div>
   );
 }
+
 
 
 

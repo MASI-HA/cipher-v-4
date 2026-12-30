@@ -25,7 +25,7 @@ const INITIAL_HISTORY: HistoryEntry[] = [
   {
     id: "RUN-804",
     module: "ASN & Border Telemetry",
-    target: "edge-gateway.internal",
+    target: "api.invalid",
     status: "success",
     duration: "1.8s",
     timestamp: "14:42:10",
@@ -257,4 +257,5 @@ export function HistoryView() {
     </div>
   );
 }
+
 
