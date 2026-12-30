@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useState } from "react";
 import {
@@ -97,9 +97,9 @@ export function HistoryView() {
 
   return (
     <div className="flex flex-col gap-3 text-slate-100">
-      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl cipher-card">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300 cipher-card">
             <History className="h-5 w-5" />
           </div>
           <div>
@@ -142,7 +142,7 @@ export function HistoryView() {
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-xs text-slate-200 transition hover:border-cyan-400/35 hover:text-white"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-xs text-slate-200 transition hover:border-cyan-400/35 hover:text-white cipher-btn"
           >
             <Download className="h-3.5 w-3.5" />
             CSV
@@ -151,7 +151,7 @@ export function HistoryView() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <section className="soc-panel overflow-hidden rounded-xl border border-white/10 bg-[#080e17]/85 backdrop-blur-xl lg:col-span-8">
+        <section className="soc-panel overflow-hidden rounded-xl border border-white/10 bg-[#080e17]/85 backdrop-blur-xl lg:col-span-8 cipher-card">
           <div className="divide-y divide-white/[0.06]">
             {filtered.length === 0 ? (
               <div className="py-14 text-center text-xs text-slate-500">
@@ -177,7 +177,7 @@ export function HistoryView() {
                         </span>
                       </div>
                       <div className="mt-1 font-mono text-[11px] text-slate-400">
-                        {item.target} · {item.timestamp}
+                        {item.target} Â· {item.timestamp}
                       </div>
                     </div>
 
@@ -203,7 +203,7 @@ export function HistoryView() {
           </div>
         </section>
 
-        <aside className="soc-panel flex flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/90 p-4 backdrop-blur-xl lg:col-span-4">
+        <aside className="soc-panel flex flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/90 p-4 backdrop-blur-xl lg:col-span-4 cipher-card">
           {active ? (
             <>
               <div className="space-y-3 font-mono text-xs">
@@ -241,7 +241,7 @@ export function HistoryView() {
                 onClick={() =>
                   setEntries((prev) => prev.filter((e) => e.id !== active.id))
                 }
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20 cipher-card"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove Entry
@@ -257,3 +257,4 @@ export function HistoryView() {
     </div>
   );
 }
+

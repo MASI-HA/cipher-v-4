@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -94,7 +94,7 @@ function mapRunToItem(run: RunContract): ReportItem {
         : "archived";
   return {
     id: run.id,
-    title: `${run.tool.toUpperCase()} Snapshot — ${run.target}`,
+    title: `${run.tool.toUpperCase()} Snapshot â€” ${run.target}`,
     scope: run.resolvedIps.length ? run.resolvedIps.join(", ") : run.target,
     status,
     findings: run.exitCode === 0 ? 1 : 0,
@@ -221,9 +221,9 @@ export function ReportsView() {
 
   return (
     <div className="flex flex-col gap-3 text-slate-100">
-      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl cipher-card">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300 cipher-card">
             <FileText className="h-5 w-5" />
           </div>
           <div>
@@ -294,7 +294,7 @@ export function ReportsView() {
               >
                 <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
                   <span className="text-cyan-300">
-                    {item.id} · {item.source.toUpperCase()}
+                    {item.id} Â· {item.source.toUpperCase()}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-2 py-0.5 uppercase text-slate-200">
                     {item.status === "ready" ? (
@@ -311,7 +311,7 @@ export function ReportsView() {
                 <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-slate-400">
                   <span>{item.scope}</span>
                   <span className="tabular-nums text-slate-200">
-                    {item.findings} findings · {item.updatedAt}
+                    {item.findings} findings Â· {item.updatedAt}
                   </span>
                 </div>
               </button>
@@ -319,7 +319,7 @@ export function ReportsView() {
           })}
         </div>
 
-        <aside className="soc-panel flex flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/90 p-4 backdrop-blur-xl lg:col-span-5">
+        <aside className="soc-panel flex flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/90 p-4 backdrop-blur-xl lg:col-span-5 cipher-card">
           {active ? (
             <>
               <div>
@@ -362,7 +362,7 @@ export function ReportsView() {
                 <button
                   type="button"
                   onClick={exportJson}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/15 px-3 py-2.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/15 px-3 py-2.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25 cipher-card cipher-btn"
                 >
                   <Download className="h-4 w-4" />
                   Export JSON
@@ -370,7 +370,7 @@ export function ReportsView() {
                 <button
                   type="button"
                   onClick={exportMarkdown}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-xs font-semibold text-slate-100 transition hover:border-cyan-300/40"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 text-xs font-semibold text-slate-100 transition hover:border-cyan-300/40 cipher-card cipher-btn"
                 >
                   <FileCode2 className="h-4 w-4" />
                   Export MD
@@ -387,3 +387,4 @@ export function ReportsView() {
     </div>
   );
 }
+

@@ -63,7 +63,7 @@ export function DashboardView() {
   return (
     <div className="flex flex-col gap-3 text-slate-100">
       {/* Filter Bar */}
-      <div className="soc-panel flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#080e17]/85 px-3 py-2 backdrop-blur-xl">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#080e17]/85 px-3 py-2 backdrop-blur-xl cipher-card">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1 font-medium text-cyan-200">
             Global SOC
@@ -122,7 +122,7 @@ export function DashboardView() {
       {/* Main 3-Column Bento Grid */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Left: Threat Activity Timeline */}
-        <section className="soc-panel flex flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl lg:col-span-3">
+        <section className="soc-panel flex flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl lg:col-span-3 cipher-card">
           <div>
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-white">
@@ -171,7 +171,7 @@ export function DashboardView() {
         </section>
 
         {/* Center: Interactive SOC Radar Map */}
-        <section className="soc-panel relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#070d16]/90 p-4 backdrop-blur-xl lg:col-span-6">
+        <section className="soc-panel relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#070d16]/90 p-4 backdrop-blur-xl lg:col-span-6 cipher-card">
           <div className="relative z-10 flex items-start justify-between gap-3">
             <div>
               <h1 className="text-lg font-semibold tracking-tight text-white">
@@ -194,10 +194,10 @@ export function DashboardView() {
           </div>
 
           {/* Radar Canvas */}
-          <div className="relative my-3 flex flex-1 items-center justify-center rounded-xl border border-white/[0.07] bg-[radial-gradient(circle_at_center,rgba(34,211,238,0.12),rgba(5,9,17,0.95)_70%)]">
-            <div className="relative h-64 w-64 rounded-full border border-cyan-400/20">
-              <div className="absolute inset-8 rounded-full border border-cyan-400/20" />
-              <div className="absolute inset-16 rounded-full border border-cyan-400/25" />
+          <div className="relative my-3 flex flex-1 items-center justify-center rounded-xl border border-white/[0.07] bg-[radial-gradient(circle_at_center,rgba(34,211,238,0.12),rgba(5,9,17,0.95)_70%)] cipher-card">
+            <div className="relative h-64 w-64 rounded-full border border-cyan-400/20"><div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-full border border-dashed border-emerald-400/25 cipher-radar-ring" />
+              <div className="absolute inset-8 rounded-full border border-cyan-400/20" /><div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-full border border-dashed border-emerald-400/25 cipher-radar-ring" />
+              <div className="absolute inset-16 rounded-full border border-cyan-400/25" /><div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-full border border-dashed border-emerald-400/25 cipher-radar-ring" />
               <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-cyan-400/15" />
               <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-cyan-400/15" />
 
@@ -239,7 +239,7 @@ export function DashboardView() {
                 );
               })}
 
-              <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-cyan-300/40 bg-cyan-400/15 text-cyan-200">
+              <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-cyan-300/40 bg-cyan-400/15 text-cyan-200"><div aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-full border border-dashed border-emerald-400/25 cipher-radar-ring" />
                 <Crosshair className="h-4 w-4" />
               </div>
             </div>
@@ -261,7 +261,7 @@ export function DashboardView() {
 
         {/* Right: KPI Stack */}
         <div className="flex flex-col gap-3 lg:col-span-3">
-          <section className="soc-panel rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl">
+          <section className="soc-panel rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl cipher-card">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Global Threat Radar</span>
               <Radar className="h-4 w-4 text-cyan-300" />
@@ -274,7 +274,7 @@ export function DashboardView() {
             </div>
           </section>
 
-          <section className="soc-panel rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl">
+          <section className="soc-panel rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl cipher-card">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Attack Volume Trend</span>
               <Activity className="h-4 w-4 text-emerald-300" />
@@ -294,7 +294,7 @@ export function DashboardView() {
             </div>
           </section>
 
-          <section className="soc-panel rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl">
+          <section className="soc-panel rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl cipher-card">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>AI Threat Detection</span>
               <ShieldAlert className="h-4 w-4 text-amber-300" />
@@ -343,3 +343,5 @@ export function DashboardView() {
     </div>
   );
 }
+
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useState } from "react";
 import {
@@ -94,9 +94,9 @@ export function ThreatMapView() {
 
   return (
     <div className="flex flex-col gap-3 text-slate-100">
-      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl cipher-card">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300 cipher-card">
             <Globe className="h-5 w-5" />
           </div>
           <div>
@@ -145,7 +145,7 @@ export function ThreatMapView() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <section className="soc-panel relative flex min-h-[430px] flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#070d16]/90 p-4 backdrop-blur-xl lg:col-span-8">
+        <section className="soc-panel relative flex min-h-[430px] flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#070d16]/90 p-4 backdrop-blur-xl lg:col-span-8 cipher-card">
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-cyan-200">
               <Radar className="h-3.5 w-3.5" />
@@ -153,11 +153,11 @@ export function ThreatMapView() {
               <strong className="tabular-nums">{filtered.length}</strong>
             </span>
             <span className="font-mono text-[11px] text-slate-400">
-              SCAN LOOP · 2.4s
+              SCAN LOOP Â· 2.4s
             </span>
           </div>
 
-          <div className="relative my-3 flex-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[radial-gradient(circle_at_50%_45%,rgba(34,211,238,0.14),rgba(5,9,17,0.96)_72%)]">
+          <div className="relative my-3 flex-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[radial-gradient(circle_at_50%_45%,rgba(34,211,238,0.14),rgba(5,9,17,0.96)_72%)] cipher-card">
             <div
               className="absolute inset-0 opacity-25"
               style={{
@@ -201,7 +201,7 @@ export function ThreatMapView() {
               <div className="flex items-center gap-2">
                 <Crosshair className="h-3.5 w-3.5 text-cyan-300" />
                 <span className="text-white">{activeEvent.id}</span>
-                <span className="text-slate-400">·</span>
+                <span className="text-slate-400">Â·</span>
                 <span className="text-cyan-200">{activeEvent.vector}</span>
               </div>
               <div className="flex items-center gap-3 text-[11px] text-slate-300">
@@ -214,7 +214,7 @@ export function ThreatMapView() {
           )}
         </section>
 
-        <aside className="soc-panel flex flex-col gap-2.5 rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl lg:col-span-4">
+        <aside className="soc-panel flex flex-col gap-2.5 rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl lg:col-span-4 cipher-card">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Incident Feed</h2>
             <Activity className="h-4 w-4 text-cyan-300" />
@@ -253,7 +253,7 @@ export function ThreatMapView() {
                   </div>
                   <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-400">
                     <span>
-                      {evt.region} · {evt.source}
+                      {evt.region} Â· {evt.source}
                     </span>
                     <span className="tabular-nums">{evt.confidence}%</span>
                   </div>
@@ -271,3 +271,4 @@ export function ThreatMapView() {
     </div>
   );
 }
+

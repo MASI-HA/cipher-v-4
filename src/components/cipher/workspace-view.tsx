@@ -253,9 +253,9 @@ export function WorkspaceView() {
 
   return (
     <div className="flex flex-col gap-3 text-slate-100">
-      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl cipher-card">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300 cipher-card">
             <Wrench className="h-5 w-5" />
           </div>
           <div>
@@ -281,7 +281,7 @@ export function WorkspaceView() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <section className="soc-panel flex flex-col gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl lg:col-span-4">
+        <section className="soc-panel flex flex-col gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-4 backdrop-blur-xl lg:col-span-4 cipher-card">
           <div>
             <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-slate-400">
               Active Module
@@ -350,7 +350,7 @@ export function WorkspaceView() {
               type="button"
               onClick={runModule}
               disabled={running}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-cyan-300/40 bg-gradient-to-r from-cyan-500/25 to-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-cyan-300/70 disabled:opacity-60"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-cyan-300/40 bg-gradient-to-r from-cyan-500/25 to-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-cyan-300/70 disabled:opacity-60 cipher-card cipher-btn"
             >
               <Play className="h-3.5 w-3.5" />
               {running ? "Running..." : "Execute Module"}
@@ -364,14 +364,14 @@ export function WorkspaceView() {
                 setLogs([]);
               }}
               title="Clear console"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-rose-400/40 hover:text-rose-200"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-rose-400/40 hover:text-rose-200 cipher-card"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
           </div>
         </section>
 
-        <section className="soc-panel flex min-h-[380px] flex-col rounded-xl border border-white/10 bg-[#050911]/95 backdrop-blur-xl lg:col-span-8">
+        <section className="soc-panel flex min-h-[380px] flex-col rounded-xl border border-white/10 bg-[#050911]/95 backdrop-blur-xl lg:col-span-8 cipher-card">
           <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-2.5">
             <div className="flex items-center gap-2 font-mono text-xs text-slate-300">
               <Terminal className="h-4 w-4 text-cyan-300" />
@@ -384,7 +384,7 @@ export function WorkspaceView() {
             <button
               type="button"
               onClick={copyLogs}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-slate-300 transition hover:border-cyan-400/35 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-slate-300 transition hover:border-cyan-400/35 hover:text-white cipher-btn"
             >
               {copied ? (
                 <>
@@ -435,6 +435,7 @@ export function WorkspaceView() {
     </div>
   );
 }
+
 
 
 

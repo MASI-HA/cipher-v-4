@@ -67,9 +67,9 @@ export function ArsenalView() {
   return (
     <div className="flex flex-col gap-3 text-slate-100">
       {/* Header & Filter Strip */}
-      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl cipher-card">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300 cipher-card">
             <Radar className="h-5 w-5" />
           </div>
           <div>
@@ -176,7 +176,7 @@ export function ArsenalView() {
         </div>
 
         {/* Right Inspector */}
-        <aside className="soc-panel flex h-fit flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/90 p-4 backdrop-blur-xl lg:col-span-4 lg:sticky lg:top-3">
+        <aside className="soc-panel flex h-fit flex-col justify-between rounded-xl border border-white/10 bg-[#080e17]/90 p-4 backdrop-blur-xl lg:col-span-4 lg:sticky lg:top-3 cipher-card">
           {activeTool ? (
             <>
               <div>
@@ -231,7 +231,7 @@ export function ArsenalView() {
               <button
                 type="button"
                 onClick={() => handleLaunch(activeTool)}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/40 bg-gradient-to-r from-cyan-500/25 to-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-cyan-300/70 hover:from-cyan-500/35 hover:to-emerald-500/30"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/40 bg-gradient-to-r from-cyan-500/25 to-emerald-500/20 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-cyan-300/70 hover:from-cyan-500/35 hover:to-emerald-500/30 cipher-card"
               >
                 <Sparkles className="h-4 w-4 text-cyan-200" />
                 Open in Workspace
@@ -248,6 +248,7 @@ export function ArsenalView() {
     </div>
   );
 }
+
 
 
 

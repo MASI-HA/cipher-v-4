@@ -130,24 +130,12 @@ export function AppShell() {
         </div>
 
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[#060a11]/80">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={view}
-              initial={{
-                opacity: 0,
-                clipPath: VIEW_CLIPS[view] || "inset(0 100% 0 0)",
-              }}
-              animate={{ opacity: 1, clipPath: "inset(0 0 0 0)" }}
-              exit={{
-                opacity: 0,
-                clipPath: VIEW_CLIPS[view] || "inset(0 100% 0 0)",
-              }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute inset-0 overflow-y-auto p-3 sm:p-4"
-            >
-              <Suspense fallback={<ViewLoader />}>{ActiveView}</Suspense>
-            </motion.div>
-          </AnimatePresence>
+                    <div
+            key={view}
+            className="h-full w-full overflow-y-auto bg-[#060a11] p-3 sm:p-4"
+          >
+            <Suspense fallback={<ViewLoader />}>{ActiveView}</Suspense>
+          </div>
         </div>
 
         <MobileNav
@@ -159,3 +147,5 @@ export function AppShell() {
     </div>
   );
 }
+
+

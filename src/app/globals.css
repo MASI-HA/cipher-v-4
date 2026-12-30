@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 @import "../styles/cipher-responsive.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -60,7 +60,7 @@
 :root {
   --radius: 0.875rem;
 
-  /* CIPHER v4 — Glass Aurora palette */
+  /* CIPHER v4 â€” Glass Aurora palette */
   --cipher-bg: #02030a;
   --cipher-surface: #07091a;
   --cipher-elevated: #0e1228;
@@ -146,9 +146,9 @@
   }
 }
 
-/* ════════════════════════════════════════════════════════════════
-   CIPHER v4 — Glass Aurora + CRT + Matrix design system
-   ════════════════════════════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   CIPHER v4 â€” Glass Aurora + CRT + Matrix design system
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 @layer components {
   .glass-aurora {
@@ -656,7 +656,7 @@
   }
 }
 
-/* ═══ Keyframes ═══ */
+/* â•â•â• Keyframes â•â•â• */
 @keyframes aurora-shift {
 
   0%,
@@ -909,3 +909,43 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+/* CIPHER-V4 POLISH LAYER */
+@keyframes cipher-radar-sweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.cipher-surface {
+  transition: border-color 200ms ease, box-shadow 220ms ease, transform 200ms ease;
+}
+
+.cipher-surface:hover {
+  border-color: rgba(52, 211, 153, 0.35);
+  box-shadow: 0 10px 30px -12px rgba(16, 185, 129, 0.22);
+}
+
+.cipher-press {
+  transition: transform 140ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.cipher-press:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cipher-surface,
+  .cipher-press {
+    transition: none !important;
+  }
+}
+
+/* CIPHER-V4 FINAL POLISH */
+@keyframes cipher-sweep-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes cipher-pulse-ring { 0%, 100% { opacity: 0.35; transform: scale(0.98); } 50% { opacity: 0.85; transform: scale(1.03); } }
+.cipher-card { transition: border-color 190ms ease, box-shadow 220ms ease, transform 190ms ease, background-color 190ms ease; }
+.cipher-card:hover { border-color: rgba(52, 211, 153, 0.38); box-shadow: 0 12px 32px -14px rgba(16, 185, 129, 0.28); transform: translateY(-1px); }
+.cipher-btn { transition: transform 130ms ease, background-color 170ms ease, border-color 170ms ease, color 170ms ease; }
+.cipher-btn:hover { border-color: rgba(34, 211, 238, 0.45); }
+.cipher-btn:active { transform: scale(0.97); }
+.cipher-radar-ring { animation: cipher-sweep-spin 14s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .cipher-card, .cipher-btn, .cipher-radar-ring { animation: none !important; transition: none !important; } }

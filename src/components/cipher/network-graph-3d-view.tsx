@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import { Network, RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
@@ -14,9 +14,9 @@ export function NetworkGraph3DView() {
   return (
     <div className="flex flex-col gap-3 text-slate-100">
       {/* Header & Controls */}
-      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl">
+      <div className="soc-panel flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080e17]/85 p-3.5 backdrop-blur-xl cipher-card">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300 cipher-card">
             <Network className="h-5 w-5" />
           </div>
           <div>
@@ -65,7 +65,7 @@ export function NetworkGraph3DView() {
       </div>
 
       {/* Viewport Frame */}
-      <section className="soc-panel relative min-h-[480px] overflow-hidden rounded-xl border border-white/10 bg-[#050911]/95 backdrop-blur-xl">
+      <section className="soc-panel relative min-h-[480px] overflow-hidden rounded-xl border border-white/10 bg-[#050911]/95 backdrop-blur-xl cipher-card">
         <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-2 rounded-lg border border-white/10 bg-[#080e17]/80 px-2.5 py-1 font-mono text-[11px] text-cyan-200 backdrop-blur-md">
           <Sparkles className="h-3.5 w-3.5" />
           <span>LAYER: {domain}</span>
@@ -78,3 +78,6 @@ export function NetworkGraph3DView() {
     </div>
   );
 }
+
+
+
