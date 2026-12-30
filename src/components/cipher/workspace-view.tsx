@@ -1,4 +1,5 @@
 ﻿"use client";
+import { extractRunOutput } from "@/lib/run-output";
 import { normalizeBackendTool } from "@/lib/supported-tools";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -173,7 +174,12 @@ export function WorkspaceView() {
                 ? `Scan ${scan.status}: ${scan.error}`
                 : `Scan ${scan.status}.`,
             );
-            if (scan.stdout) appendLog("INFO", scan.stdout);
+            const runText = extractRunOutput(scan as unknown as Record<string, unknown>);
+            if (runText) {
+              appendLog("INFO", runText);
+            } else if (scan.status === "completed") {
+              appendLog("WARN", "Completed with empty output payload.");
+            }
             setRunning(false);
             cleanupStream();
           }
@@ -429,6 +435,8 @@ export function WorkspaceView() {
     </div>
   );
 }
+
+
 
 
 
